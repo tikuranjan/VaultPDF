@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VaultPDF Studio</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="pop-head">
+    <div class="brand">
+      <img src="../../icons/icon48.png" alt="VaultPDF" />
+      <div>
+        <h1>VaultPDF</h1>
+        <span>100% Offline · Zero Uploads</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="tile-grid">
+    <button class="tile" data-tool="merge">
+      <strong>Merge PDFs</strong>
+      <span>Combine multiple PDFs</span>
+    </button>
+    <button class="tile" data-tool="split">
+      <strong>Split PDF</strong>
+      <span>Extract page ranges</span>
+    </button>
+    <button class="tile" data-tool="img2pdf">
+      <strong>Images → PDF</strong>
+      <span>JPG, PNG, WebP to PDF</span>
+    </button>
+    <button class="tile" data-tool="compress">
+      <strong>Exact-KB Compress</strong>
+      <span>Shrink under 50–500 KB</span>
+    </button>
+    <button class="tile" data-tool="exif">
+      <strong>Strip EXIF &amp; Convert</strong>
+      <span>Remove GPS &amp; convert</span>
+    </button>
+    <button class="tile" data-tool="redact">
+      <strong>Redact &amp; Sign</strong>
+      <span>Permanent black-box redaction</span>
+    </button>
+  </main>
+
+  <footer class="pop-foot">
+    <button id="open-studio" class="btn-full">Open Full Studio →</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

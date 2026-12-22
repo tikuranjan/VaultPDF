@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VaultPDF Studio — 100% Offline PDF &amp; Image Toolkit</title>
+  <link rel="icon" type="image/png" href="../../icons/icon48.png" />
+  <link rel="stylesheet" href="studio.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../../icons/icon48.png" alt="VaultPDF" />
+      <div>
+        <h1>VaultPDF Studio</h1>
+        <span class="badge-offline">100% Offline · Zero Uploads</span>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="merge">Merge PDF</button>
+      <button class="tab" data-tab="split">Split PDF</button>
+      <button class="tab" data-tab="img2pdf">Images → PDF</button>
+      <button class="tab" data-tab="compress">Exact-KB Compress</button>
+      <button class="tab" data-tab="organize">Organize Pages</button>
+      <button class="tab" data-tab="redact">Redact &amp; Sign</button>
+      <button class="tab" data-tab="export">PDF → Images &amp; Metadata</button>
+      <button class="tab" data-tab="exif">EXIF Strip &amp; Convert</button>
+      <button class="tab" data-tab="settings">Privacy &amp; Pro</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- TAB 1: MERGE PDF -->
+    <section class="panel active" id="panel-merge">
+      <h2>Merge Multiple PDFs Offline</h2>
+      <p class="sub">Combine PDFs in your browser. Files never leave your device.</p>
+      <div id="pdflib-banner-merge" class="callout warn" hidden>
+        <strong>One-time library setup needed for Merge/Split:</strong> The bundled <code>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.
+      </div>
+      <label class="dropzone" id="drop-merge">
+        <input type="file" id="input-merge" accept="application/pdf" multiple hidden />
+        <strong>Drop PDF files here</strong>
+        <span>or click to browse (2 or more PDFs)</span>
+      </label>
+      <ul class="file-list" id="list-merge"></ul>
+      <div class="controls">
+        <label class="chk"><input type="checkbox" id="merge-strip-meta" checked /> Strip PDF author/title metadata</label>
+        <button class="btn primary" id="btn-merge" disabled>Merge &amp; Download PDF</button>
+      </div>
+      <div class="status" id="status-merge"></div>
+    </section>
+
+    <!-- TAB 2: SPLIT PDF -->
+    <section class="panel" id="panel-split">
+      <h2>Split / Extract PDF Pages</h2>
+      <p class="sub">Extract specific pages or ranges (e.g., <code>1-3, 5, 8-10</code>) locally.</p>
+      <div id="pdflib-banner-split" class="callout warn" hidden>
+        <strong>One-time library setup needed for Merge/Split:</strong> The bundled <code>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.
+      </div>
+      <label class="dropzone" id="drop-split">
+        <input type="file" id="input-split" accept="application/pdf" hidden />
+        <strong>Drop a PDF file here</strong>
+        <span>or click to choose one PDF</span>
+      </label>
+      <div class="file-info" id="info-split"></div>
+      <div class="controls">
+        <input type="text" id="split-range" class="input" placeholder="Pages to extract (e.g. 1-3, 5)" value="1-2" />
+        <button class="btn primary" id="btn-split" disabled>Extract &amp; Download PDF</button>
+      </div>
+      <div class="status" id="status-split"></div>
+    </section>
+
+    <!-- TAB 3: IMAGES -> PDF -->
+    <section class="panel" id="panel-img2pdf">
+      <h2>Images → PDF (Zero-Dependency)</h2>
+      <p class="sub">Convert JPG, PNG, or WebP images into a clean, EXIF-free PDF 100% offline.</p>
+      <label class="dropzone" id="drop-img2pdf">
+        <input type="file" id="input-img2pdf" accept="image/*" multiple hidden />
+        <strong>Drop images here</strong>
+        <span>PNG, JPG, or WebP · Drag or browse multiple files</span>
+      </label>
+      <ul class="file-list" id="list-img2pdf"></ul>
+      <div class="controls">
+        <select id="img2pdf-size" class="input">
+          <option value="a4">A4 Page (Fit with margins)</option>
+          <option value="fit">Original Image Size</option>
+        </select>
+        <button class="btn primary" id="btn-img2pdf" disabled>Build &amp; Download PDF</button>
+      </div>
+      <div class="status" id="status-img2pdf"></div>
+    </section>
+
+    <!-- TAB 4: EXACT-KB COMPRESS -->
+    <section class="panel" id="panel-compress">
+      <h2>Exact Target-KB Image Compressor</h2>
+      <p class="sub">Shrink photos, IDs, or documents under exact portal limits (e.g. 50 KB, 200 KB) with 6-step binary search.</p>
+      <label class="dropzone" id="drop-compress">
+        <input type="file" id="input-compress" accept="image/*" hidden />
+        <strong>Drop an image here</strong>
+        <span>JPG, PNG, or WebP · Strips EXIF/GPS automatically</span>
+      </label>
+      <div class="file-info" id="info-compress"></div>
+      <div class="controls">
+        <label class="inline-field">
+          <span>Target Max Size (KB):</span>
+          <input type="number" id="compress-kb" class="input" value="200" min="15" max="10000" />
+        </label>
+        <select id="compress-fmt" class="input">
+          <option value="image/jpeg">JPEG (.jpg)</option>
+          <option value="image/webp">WebP (.webp)</option>
+        </select>
+        <button class="btn primary" id="btn-compress" disabled>Compress &amp; Download</button>
+      </div>
+      <div class="status" id="status-compress"></div>
+    </section>
+
+    <!-- TAB 4b: ORGANIZE PAGES -->
+    <section class="panel" id="panel-organize">
+      <h2>Organize Pages</h2>
+      <p class="sub">Drag pages to reorder, rotate, or delete. Thumbnails load as you scroll. Export builds one new PDF.</p>
+      <label class="dropzone" id="drop-organize">
+        <input type="file" id="input-organize" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Thumbnails render only for pages you can see</span>
+      </label>
+      <div class="file-info" id="info-organize"></div>
+      <div class="controls">
+        <span id="organize-count" class="file-info"></span>
+        <button class="btn" id="organize-reset" disabled>Reset order</button>
+        <button class="btn primary" id="btn-organize-export" disabled>Export organized PDF</button>
+      </div>
+      <div class="organize-scroll">
+        <div id="organize-grid" class="organize-grid"></div>
+      </div>
+      <div class="status" id="status-organize"></div>
+    </section>
+
+    <!-- TAB 4c: PDF EXPORT & METADATA -->
+    <section class="panel" id="panel-export">
+      <h2>PDF → Images &amp; Metadata Stripper</h2>
+      <p class="sub">Render pages to PNG or JPG in one ZIP, or strip the author, title, dates and XMP from a PDF. All local.</p>
+      <label class="dropzone" id="drop-export">
+        <input type="file" id="input-export" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Encrypted PDFs must be unlocked first</span>
+      </label>
+      <div class="file-info" id="info-export"></div>
+      <div class="controls">
+        <select id="export-format" class="input">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+        </select>
+        <select id="export-dpi" class="input">
+          <option value="72">72 DPI (screen)</option>
+          <option value="150" selected>150 DPI (ebook)</option>
+          <option value="300">300 DPI (print)</option>
+        </select>
+        <input type="text" id="export-pages" class="input" placeholder="Pages, e.g. 1-3, 5 (blank = all)" />
+        <button class="btn primary" id="btn-export-images" disabled>Export images (ZIP)</button>
+      </div>
+      <div class="controls">
+        <button class="btn" id="btn-strip-meta" disabled>Strip metadata &amp; Download</button>
+      </div>
+      <div class="status" id="status-export"></div>
+    </section>
+
+    <!-- TAB 5: REDACT & SIGN -->
+    <section class="panel" id="panel-redact">
+      <h2>Permanent Redaction &amp; Signatures</h2>
+      <p class="sub">Black boxes are burned into the page. The text under them is removed, not just covered. Everything runs locally.</p>
+      <label class="dropzone" id="drop-redact">
+        <input type="file" id="input-redact" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Passwords must be removed before redacting</span>
+      </label>
+      <div class="file-info" id="info-redact"></div>
+
+      <div id="redact-viewer" hidden>
+        <div class="controls">
+          <button class="btn" id="mode-redact">Redact (draw boxes)</button>
+          <button class="btn" id="mode-sign">Sign (place stamp)</button>
+          <button class="btn" id="redact-prev">Prev</button>
+          <span id="redact-page-label" class="file-info"></span>
+          <button class="btn" id="redact-next">Next</button>
+          <button class="btn" id="redact-clear-page">Clear page</button>
+          <button class="btn" id="redact-delete">Delete selected box</button>
+          <button class="btn" id="redact-undo">Undo</button>
+        </div>
+        <div class="redact-stage" id="redact-stage">
+          <div class="redact-page">
+            <canvas id="redact-canvas"></canvas>
+            <div id="redact-overlay" class="redact-overlay" data-mode="redact"></div>
+          </div>
+        </div>
+        <div class="callout warn" id="redact-warn">Drag over text to draw a box. Click a box to select it, then Delete. Ctrl+Z undoes. Rasterized pages become images, so text search and copy will not work on them.</div>
+      </div>
+
+      <div class="card-box">
+        <h3>Signature</h3>
+        <p class="sub">Draw one, type one, or upload a PNG or JPG. Then switch to Sign mode and click the page.</p>
+        <canvas id="sig-pad" class="sig-pad" width="500" height="180"></canvas>
+        <div class="controls">
+          <button class="btn" id="sig-clear">Clear drawing</button>
+          <input type="text" id="sig-text" class="input" placeholder="…or type your name" />
+          <input type="file" id="sig-file" accept="image/png,image/jpeg" class="input" />
+          <button class="btn primary" id="sig-use">Use signature</button>
+          <img id="sig-preview" class="sig-preview" alt="Signature preview" hidden />
+        </div>
+      </div>
+
+      <div class="controls">
+        <span id="redact-summary" class="file-info"></span>
+        <button class="btn primary" id="btn-redact-export" disabled>Redact &amp; Download</button>
+      </div>
+      <div class="status" id="status-redact"></div>
+    </section>
+
+    <!-- TAB 6: EXIF STRIP & FORMAT CONVERT -->
+    <section class="panel" id="panel-exif">
+      <h2>Strip EXIF/GPS Metadata &amp; Convert Format</h2>
+      <p class="sub">Re-encodes your image through local Canvas to remove GPS coordinates, camera model, and timestamps.</p>
+      <label class="dropzone" id="drop-exif">
+        <input type="file" id="input-exif" accept="image/*" hidden />
+        <strong>Drop an image here</strong>
+        <span>Convert between PNG, JPG, and WebP with zero metadata</span>
+      </label>
+      <div class="file-info" id="info-exif"></div>
+      <div class="controls">
+        <select id="exif-fmt" class="input">
+          <option value="image/png">PNG (.png)</option>
+          <option value="image/jpeg">JPEG (.jpg)</option>
+          <option value="image/webp">WebP (.webp)</option>
+        </select>
+        <button class="btn primary" id="btn-exif" disabled>Strip EXIF &amp; Download</button>
+      </div>
+      <div class="status" id="status-exif"></div>
+    </section>
+
+    <!-- TAB 7: PRIVACY & PRO -->
+    <section class="panel" id="panel-settings">
+      <h2>Privacy-First Architecture &amp; Polar.sh Pro</h2>
+      <div class="callout ok">
+        <strong>Zero Network Mode Active:</strong> All PDF and image operations run strictly inside Chrome memory. Nothing is ever uploaded.
+      </div>
+      <div class="card-box">
+        <h3>Polar.sh License Key (Optional)</h3>
+        <p class="sub">All starter features are unlocked. When you enable $5 Lifetime Pro gating, paste your Polar license key below.</p>
+        <div class="controls">
+          <input type="text" id="pro-key" class="input" placeholder="POLAR-XXXX-XXXX-XXXX" />
+          <button class="btn primary" id="btn-pro-check">Validate Key</button>
+        </div>
+        <div class="status" id="status-pro"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Optional local pdf-lib (loaded if present in lib/pdf-lib.min.js) -->
+  <script src="../../lib/pdf-lib.min.js"></script>
+  <script src="../../lib/fflate.min.js"></script>
+  <script type="module" src="studio.js"></script>
+</body>
+</html>

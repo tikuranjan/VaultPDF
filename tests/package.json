@@ -1,0 +1,15 @@
+{
+  "name": "vaultpdf-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node redact-test.mjs && node merge-split-test.mjs && node organize-test.mjs && node export-test.mjs",
+    "test:redact": "node redact-test.mjs"
+  },
+  "devDependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.4.168",
+    "@napi-rs/canvas": "*",
+    "fflate": "0.8.2"
+  }
+}
