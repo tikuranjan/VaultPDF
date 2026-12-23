@@ -32,7 +32,6 @@ export function initExportPanel({ setStatus, downloadBlob, formatBytes }) {
   });
   els.input.addEventListener("change", () => {
     const f = Array.from(els.input.files || []).find(isPdf);
-    els.input.value = ""; // let the same file be picked again later
     if (f) load(f);
   });
 

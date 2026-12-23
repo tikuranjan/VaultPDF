@@ -40,7 +40,7 @@ export async function redactAndSign({
   if (!PDFLib) throw new Error("pdf-lib is not loaded. Run ./setup-libs.sh and reload the extension.");
   if (!pdfjsLib) throw new Error("PDF.js is not loaded.");
 
-  const { PDFDocument } = PDFLib;
+  const { PDFDocument, degrees } = PDFLib;
   const src = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const pageCount = src.getPageCount();
 
@@ -74,11 +74,11 @@ export async function redactAndSign({
       const pageH = img.height * PDF_POINTS_PER_INCH / REDACT_DPI;
       const page = out.addPage([pageW, pageH]);
       page.drawImage(img, { x: 0, y: 0, width: pageW, height: pageH });
-      await drawStamps(out, page, stampsByPage.get(i) || []);
+      await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
     } else {
       const [copied] = await out.copyPages(src, [i]);
       const page = out.addPage(copied);
-      await drawStamps(out, page, stampsByPage.get(i) || []);
+      await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
     }
   }
 
@@ -137,15 +137,49 @@ async function rasterizeWithRedactions(pdfJsDoc, pageNumber, boxes) {
  * Places signatures or image stamps on a pdf-lib page.
  * Coordinates are normalized, top-left origin, so they are converted to PDF's bottom-left space.
  */
-async function drawStamps(doc, page, stamps) {
+async function drawStamps(doc, page, stamps, degrees) {
+  const rot = (((page.getRotation().angle % 360) + 360) % 360);
+  const { width: pw, height: ph } = page.getSize();
   for (const s of stamps) {
     const img = s.type === "jpg" ? await doc.embedJpg(s.bytes) : await doc.embedPng(s.bytes);
-    const { width: pw, height: ph } = page.getSize();
-    const w = clamp01(s.w) * pw;
-    const h = clamp01(s.h) * ph;
-    const x = clamp01(s.x) * pw;
-    const y = ph - clamp01(s.y) * ph - h;
-    page.drawImage(img, { x, y, width: w, height: h });
+    const sx = clamp01(s.x);
+    const sy = clamp01(s.y);
+    const sw = clamp01(s.w);
+    const sh = clamp01(s.h);
+    if (rot === 90) {
+      page.drawImage(img, {
+        x: (sy + sh) * pw,
+        y: sx * ph,
+        width: sw * ph,
+        height: sh * pw,
+        rotate: degrees(90)
+      });
+    } else if (rot === 180) {
+      page.drawImage(img, {
+        x: pw - sx * pw,
+        y: (sy + sh) * ph,
+        width: sw * pw,
+        height: sh * ph,
+        rotate: degrees(180)
+      });
+    } else if (rot === 270) {
+      page.drawImage(img, {
+        x: pw - (sy + sh) * pw,
+        y: ph - sx * ph,
+        width: sw * ph,
+        height: sh * pw,
+        rotate: degrees(270)
+      });
+    } else {
+      const w = sw * pw;
+      const h = sh * ph;
+      page.drawImage(img, {
+        x: sx * pw,
+        y: ph - sy * ph - h,
+        width: w,
+        height: h
+      });
+    }
   }
 }
 

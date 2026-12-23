@@ -47,7 +47,6 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
   });
   els.input.addEventListener("change", () => {
     const f = Array.from(els.input.files || []).find(isPdf);
-    els.input.value = ""; // let the same file be picked again later
     if (f) openPdf(f);
   });
 
@@ -86,7 +85,7 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
 
     state.pages.forEach((entry, pos) => {
       const fig = document.createElement("figure");
-      fig.className = "thumb" + (entry.blank ? " thumb-blank" : "");
+      fig.className = "thumb";
       fig.draggable = true;
       fig.dataset.pos = String(pos);
 
@@ -94,16 +93,12 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
       well.className = "thumb-well";
       const canvas = document.createElement("canvas");
       canvas.className = "thumb-canvas";
+      canvas.dataset.index = String(entry.index);
       canvas.style.transform = `rotate(${entry.rotate}deg)`;
-      if (entry.blank) {
-        drawBlankCard(canvas);
-      } else {
-        canvas.dataset.index = String(entry.index);
-      }
       well.appendChild(canvas);
 
       const cap = document.createElement("figcaption");
-      cap.textContent = entry.blank ? `${pos + 1} · blank` : `${pos + 1} · orig ${entry.index + 1}`;
+      cap.textContent = `${pos + 1} · orig ${entry.index + 1}`;
 
       const tools = document.createElement("div");
       tools.className = "thumb-tools";
@@ -111,7 +106,6 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
         button("←", "Move left", () => move(pos, pos - 1)),
         button("→", "Move right", () => move(pos, pos + 1)),
         button("⟳", "Rotate 90°", () => rotate(pos)),
-        button("+▯", "Insert blank page after this one", () => insertBlank(pos)),
         button("✕", "Delete page", () => remove(pos))
       );
 
@@ -131,7 +125,7 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
       });
 
       els.grid.appendChild(fig);
-      if (!entry.blank) observer.observe(canvas);
+      observer.observe(canvas);
     });
 
     els.count.textContent = `${state.pages.length} of ${state.numPages} pages kept`;
@@ -190,31 +184,6 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
     render();
   }
 
-  // A blank page takes its size from the nearest real page before it (or the first real page)
-  function insertBlank(pos) {
-    let ref = 0;
-    for (let i = pos; i >= 0; i--) {
-      if (!state.pages[i].blank) { ref = state.pages[i].index; break; }
-    }
-    state.pages.splice(pos + 1, 0, { blank: true, sizeFrom: ref, rotate: 0 });
-    render();
-  }
-
-  function drawBlankCard(canvas) {
-    canvas.width = 100;
-    canvas.height = 130;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.setLineDash([4, 4]);
-    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
-    ctx.fillStyle = "#64748b";
-    ctx.font = "12px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Blank", canvas.width / 2, canvas.height / 2 + 4);
-  }
-
   function rotate(pos) {
     state.pages[pos].rotate = (state.pages[pos].rotate + 90) % 360;
     render();
@@ -230,9 +199,7 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
     try {
       setStatus("status-organize", "Building the new PDF locally…");
       els.exportBtn.disabled = true;
-      const blob = await organizePdf(state.bytes, state.pages.map((p) => (
-        p.blank ? { blank: true, sizeFrom: p.sizeFrom, rotate: p.rotate } : { index: p.index, rotate: p.rotate }
-      )));
+      const blob = await organizePdf(state.bytes, state.pages.map((p) => ({ index: p.index, rotate: p.rotate })));
       const base = state.file.name.replace(/\.pdf$/i, "");
       downloadBlob(blob, `${base}-organized.pdf`);
       setStatus("status-organize", `Done! ${state.pages.length} page(s), ${formatBytes(blob.size)}.`);

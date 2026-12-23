@@ -1,13 +1,15 @@
 import { formatBytes, convertAndStripExif, compressToTargetKB } from "../engine/imageOps.js";
-import { isEncryptedFile, splitEachPage } from "../engine/pdfOps.js";
 import { hasPdfLib, imagesToPdf, mergePdfs, splitPdf } from "../engine/pdfOps.js";
+import { PRO_TABS, isProActive, getSavedLicense, clearSavedLicense, maskLicenseKey, verifyPolarLicense } from "../engine/proLicense.js";
 import { initRedactPanel } from "./redactPanel.js";
 import { initThumbnailGrid } from "./thumbnailGrid.js";
 import { initExportPanel } from "./exportPanel.js";
-import { initMergePanel } from "./mergePanel.js";
-import { initStampPanel } from "./stampPanel.js";
-import { initCropPanel } from "./cropPanel.js";
-import { initEditPanel } from "./editPanel.js";
+import { initTextEditPanel } from "./textEditPanel.js";
+import { initPdfCompressPanel } from "./pdfCompressPanel.js";
+import { initWatermarkPanel } from "./watermarkPanel.js";
+import { initFormsPanel } from "./formsPanel.js";
+import { initComparePanel } from "./comparePanel.js";
+import { LANGUAGES, applyLanguage, storageGet, storageSet } from "../engine/i18n.js";
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -17,7 +19,21 @@ function downloadBlob(blob, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function renderFileList(ulId, files) {
+  const ul = document.getElementById(ulId);
+  ul.textContent = "";
+  files.forEach((f, i) => {
+    const li = document.createElement("li");
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = `${i + 1}. ${f.name}`;
+    const sizeSpan = document.createElement("span");
+    sizeSpan.textContent = formatBytes(f.size);
+    li.append(nameSpan, sizeSpan);
+    ul.appendChild(li);
+  });
 }
 
 function setStatus(id, msg, isErr = false) {
@@ -37,11 +53,7 @@ function bindDropzone(dropId, inputId, onFiles) {
     if (e.dataTransfer?.files?.length) onFiles(Array.from(e.dataTransfer.files));
   });
   input.addEventListener("change", () => {
-    if (input.files?.length) {
-      const files = Array.from(input.files);
-      input.value = ""; // let the same file be picked again later
-      onFiles(files);
-    }
+    if (input.files?.length) onFiles(Array.from(input.files));
   });
 }
 
@@ -64,32 +76,36 @@ if (!hasPdfLib()) {
   document.getElementById("pdflib-banner-split").hidden = false;
 }
 
-// --- 1. MERGE PDF (see mergePanel.js) ---
-initMergePanel({ setStatus, downloadBlob, formatBytes });
+// --- 1. MERGE PDF ---
+let mergeFiles = [];
+bindDropzone("drop-merge", "input-merge", (files) => {
+  mergeFiles = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+  renderFileList("list-merge", mergeFiles);
+  document.getElementById("btn-merge").disabled = mergeFiles.length < 2;
+  setStatus("status-merge", mergeFiles.length ? `${mergeFiles.length} PDF(s) ready.` : "");
+});
+document.getElementById("btn-merge").addEventListener("click", async () => {
+  try {
+    setStatus("status-merge", "Merging PDFs locally...");
+    const strip = document.getElementById("merge-strip-meta").checked;
+    const blob = await mergePdfs(mergeFiles, { stripMetadata: strip });
+    downloadBlob(blob, "vaultpdf-merged.pdf");
+    setStatus("status-merge", `Done! Merged ${mergeFiles.length} PDFs (${formatBytes(blob.size)}).`);
+  } catch (err) {
+    setStatus("status-merge", err.message, true);
+  }
+});
 
 // --- 2. SPLIT PDF ---
 let splitFile = null;
-bindDropzone("drop-split", "input-split", async (files) => {
+bindDropzone("drop-split", "input-split", (files) => {
   splitFile = files[0] || null;
-  if (splitFile && await isEncryptedFile(splitFile)) {
-    setStatus("status-split", `${splitFile.name} is password-protected or encrypted. Unlock it first, then split.`, true);
-    splitFile = null;
-  }
   document.getElementById("info-split").textContent = splitFile ? `Selected: ${splitFile.name} (${formatBytes(splitFile.size)})` : "";
   document.getElementById("btn-split").disabled = !splitFile;
   setStatus("status-split", "");
 });
 document.getElementById("btn-split").addEventListener("click", async () => {
   try {
-    const eachPage = document.getElementById("split-each").checked;
-    if (eachPage) {
-      setStatus("status-split", "Splitting every page locally...");
-      const zip = await splitEachPage(splitFile);
-      const base = splitFile.name.replace(/\.pdf$/i, "");
-      downloadBlob(zip, `${base}-pages.zip`);
-      setStatus("status-split", `Done! ${base} split into single-page PDFs (${formatBytes(zip.size)}).`);
-      return;
-    }
     setStatus("status-split", "Extracting pages locally...");
     const range = document.getElementById("split-range").value;
     const { blob, pageCount, totalPages } = await splitPdf(splitFile, range);
@@ -104,8 +120,7 @@ document.getElementById("btn-split").addEventListener("click", async () => {
 let img2PdfFiles = [];
 bindDropzone("drop-img2pdf", "input-img2pdf", (files) => {
   img2PdfFiles = files.filter((f) => f.type.startsWith("image/"));
-  const ul = document.getElementById("list-img2pdf");
-  ul.innerHTML = img2PdfFiles.map((f, i) => `<li><span>${i + 1}. ${f.name}</span><span>${formatBytes(f.size)}</span></li>`).join("");
+  renderFileList("list-img2pdf", img2PdfFiles);
   document.getElementById("btn-img2pdf").disabled = img2PdfFiles.length === 0;
   setStatus("status-img2pdf", img2PdfFiles.length ? `${img2PdfFiles.length} image(s) ready.` : "");
 });
@@ -170,7 +185,81 @@ document.getElementById("btn-exif").addEventListener("click", async () => {
   }
 });
 
-// --- 6. PRIVACY & ABOUT (v1.x has no paid features; the Polar check is not wired in) ---
+// --- 6. POLAR LIFETIME PRO GATING & LICENSE ACTIVATION ---
+async function refreshProUi() {
+  const unlocked = await isProActive();
+  const saved = await getSavedLicense();
+  document.body.classList.toggle("pro-unlocked", unlocked);
+
+  const badge = document.getElementById("pro-badge-status");
+  const clearBtn = document.getElementById("btn-pro-clear");
+  if (badge) {
+    if (unlocked) {
+      badge.className = "callout ok";
+      badge.textContent = saved?.key
+        ? `Lifetime Pro Active (${maskLicenseKey(saved.key)}) · Works 100% offline`
+        : "Lifetime Pro Active · All features unlocked";
+    } else {
+      badge.className = "callout warn";
+      badge.textContent = "Plan: Free Tier — Upgrade once ($5 Lifetime Pro) to unlock PDF KB, Redact & PII, Edit Text, Watermarks, Forms, and Compare.";
+    }
+  }
+  if (clearBtn) clearBtn.hidden = !(saved && saved.licensed);
+
+  PRO_TABS.forEach((tabName) => {
+    const panel = document.getElementById(`panel-${tabName}`);
+    if (!panel) return;
+    panel.classList.toggle("is-pro-locked", !unlocked);
+    let banner = panel.querySelector(".pro-gate-banner");
+    if (!unlocked) {
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.className = "pro-gate-banner";
+        const msg = document.createElement("span");
+        msg.textContent = "Lifetime Pro ($5 one-time) unlocks this tool 100% offline with zero subscriptions.";
+        const cta = document.createElement("button");
+        cta.type = "button";
+        cta.className = "btn primary btn-sm";
+        cta.textContent = "Unlock Pro →";
+        cta.addEventListener("click", () => switchTab("settings"));
+        banner.append(msg, cta);
+        const sub = panel.querySelector(".sub");
+        if (sub) sub.after(banner); else panel.prepend(banner);
+      }
+    } else if (banner) {
+      banner.remove();
+    }
+  });
+}
+
+document.getElementById("btn-pro-check").addEventListener("click", async () => {
+  try {
+    const key = document.getElementById("pro-key").value;
+    setStatus("status-pro", "Validating license key…");
+    const res = await verifyPolarLicense(key);
+    if (!res.ok) {
+      setStatus("status-pro", res.error || "Invalid license key.", true);
+    } else {
+      await refreshProUi();
+      setStatus(
+        "status-pro",
+        res.mode === "local_dev"
+          ? `Lifetime Pro unlocked locally (${maskLicenseKey(res.key)}). Add POLAR_ORGANIZATION_ID in proLicense.js before store launch.`
+          : `Lifetime Pro activated (${maskLicenseKey(res.key)})! Cached locally for offline use.`
+      );
+    }
+  } catch (err) {
+    setStatus("status-pro", err.message, true);
+  }
+});
+
+document.getElementById("btn-pro-clear")?.addEventListener("click", async () => {
+  await clearSavedLicense();
+  await refreshProUi();
+  setStatus("status-pro", "License deactivated on this device.");
+});
+
+refreshProUi();
 
 // --- 7. REDACT & SIGN ---
 initRedactPanel({ setStatus, downloadBlob, formatBytes });
@@ -181,11 +270,50 @@ initThumbnailGrid({ setStatus, downloadBlob, formatBytes });
 // --- 9. PDF EXPORT & METADATA ---
 initExportPanel({ setStatus, downloadBlob, formatBytes });
 
-// --- 10. PAGE NUMBERS & WATERMARK ---
-initStampPanel({ setStatus, downloadBlob, formatBytes });
+// --- 10. EDIT TEXT & WHITEOUT ---
+initTextEditPanel({ setStatus, downloadBlob, formatBytes });
 
-// --- 11. CROP & FLATTEN ---
-initCropPanel({ setStatus, downloadBlob, formatBytes });
+// --- 11. PDF EXACT-KB COMPRESS, WATERMARK, FORMS, COMPARE ---
+initPdfCompressPanel({ setStatus, downloadBlob, formatBytes });
+initWatermarkPanel({ setStatus, downloadBlob, formatBytes });
+initFormsPanel({ setStatus, downloadBlob, formatBytes });
+initComparePanel({ setStatus, formatBytes });
 
-// --- 12. EDIT PDF ---
-initEditPanel({ setStatus, downloadBlob, formatBytes });
+// --- 12. 14-LANGUAGE I18N & LIGHT/DARK THEME ---
+const langSelects = [
+  document.getElementById("lang-select"),
+  document.getElementById("settings-lang-select")
+].filter(Boolean);
+
+if (langSelects.length) {
+  langSelects.forEach((sel) => {
+    Object.entries(LANGUAGES).forEach(([code, info]) => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = info.label;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", () => {
+      const val = sel.value;
+      langSelects.forEach((s) => { s.value = val; });
+      applyLanguage(val);
+      storageSet("vaultpdf_lang", val);
+    });
+  });
+  storageGet("vaultpdf_lang", "en").then((saved) => {
+    const val = saved in LANGUAGES ? saved : "en";
+    langSelects.forEach((s) => { s.value = val; });
+    applyLanguage(val);
+  });
+}
+
+const themeBtn = document.getElementById("btn-theme");
+if (themeBtn) {
+  storageGet("vaultpdf_theme", "dark").then((t) => {
+    document.body.classList.toggle("light", t === "light");
+  });
+  themeBtn.addEventListener("click", () => {
+    const isLight = document.body.classList.toggle("light");
+    storageSet("vaultpdf_theme", isLight ? "light" : "dark");
+  });
+}

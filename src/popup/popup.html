@@ -12,41 +12,42 @@
       <img src="../../icons/icon48.png" alt="VaultPDF" />
       <div>
         <h1>VaultPDF</h1>
-        <span>100% Offline · Zero Uploads</span>
+        <span data-i18n="offline">100% Offline · Zero Uploads</span>
       </div>
     </div>
+    <select id="popup-lang" class="lang-select" aria-label="Choose language"></select>
   </header>
 
   <main class="tile-grid">
     <button class="tile" data-tool="merge">
-      <strong>Merge PDFs</strong>
+      <strong data-i18n="merge">Merge PDF</strong>
       <span>Combine multiple PDFs</span>
     </button>
     <button class="tile" data-tool="split">
-      <strong>Split PDF</strong>
+      <strong data-i18n="split">Split PDF</strong>
       <span>Extract page ranges</span>
     </button>
     <button class="tile" data-tool="img2pdf">
-      <strong>Images → PDF</strong>
+      <strong data-i18n="img2pdf">Images → PDF</strong>
       <span>JPG, PNG, WebP to PDF</span>
     </button>
-    <button class="tile" data-tool="compress">
-      <strong>Exact-KB Compress</strong>
-      <span>Shrink under 50–500 KB</span>
+    <button class="tile" data-tool="pdfcompress">
+      <strong data-i18n="pdfcompress">PDF KB</strong>
+      <span>Shrink PDF under exact KB</span>
     </button>
-    <button class="tile" data-tool="exif">
-      <strong>Strip EXIF &amp; Convert</strong>
-      <span>Remove GPS &amp; convert</span>
+    <button class="tile" data-tool="edittext">
+      <strong data-i18n="edittext">Edit Text</strong>
+      <span>Whiteout &amp; add vector text</span>
     </button>
     <button class="tile" data-tool="redact">
-      <strong>Redact &amp; Sign</strong>
-      <span>Permanent black-box redaction</span>
+      <strong data-i18n="redact">Redact &amp; Sign</strong>
+      <span>Permanent redaction &amp; PII</span>
     </button>
   </main>
 
   <footer class="pop-foot">
     <button id="open-studio" class="btn-full">Open Full Studio →</button>
   </footer>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

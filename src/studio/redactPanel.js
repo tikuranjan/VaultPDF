@@ -5,6 +5,8 @@
 
 import { redactAndSign, signatureToPngBytes } from "../engine/pdfRedactSign.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
+import { scanPageForPII } from "../engine/piiScanner.js";
+import { storageGet, storageSet } from "../engine/i18n.js";
 
 const MIN_BOX = 0.005;          // ignore accidental clicks smaller than 0.5% of the page
 const STAMP_WIDTH = 0.24;       // default signature width as a fraction of page width
@@ -28,6 +30,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
     clearPage: $("redact-clear-page"),
     deleteSel: $("redact-delete"),
     undo: $("redact-undo"),
+    autoPii: $("redact-auto-pii"),
     sigPad: $("sig-pad"),
     sigClear: $("sig-clear"),
     sigText: $("sig-text"),
@@ -68,7 +71,6 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   });
   els.input.addEventListener("change", () => {
     const f = Array.from(els.input.files || []).find(acceptPdf);
-    els.input.value = ""; // let the same file be picked again later
     if (f) openPdf(f);
   });
 
@@ -155,6 +157,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   els.undo.addEventListener("click", undo);
   els.deleteSel.addEventListener("click", deleteSelected);
   document.addEventListener("keydown", (e) => {
+    if (!document.getElementById("panel-redact")?.classList.contains("active")) return;
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
     if ((e.key === "Delete" || e.key === "Backspace") && state.mode === "redact") { e.preventDefault(); deleteSelected(); }
@@ -170,7 +173,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
     for (const s of state.stamps.filter((s) => s.pageIndex === state.pageNum - 1)) {
       const img = document.createElement("img");
       img.className = "stamp";
-      img.src = state.sig.previewUrl;
+      img.src = s.previewUrl;
       place(img, s);
       els.overlay.appendChild(img);
     }
@@ -260,7 +263,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
       const h = w * pageAspect * state.sig.aspect; // keep the stamp's proportions in real pixels
       const x = Math.min(start.x, 1 - w);
       const y = Math.min(start.y, 1 - h);
-      state.stamps.push({ pageIndex: state.pageNum - 1, x, y, w, h, bytes: state.sig.bytes, type: state.sig.type });
+      state.stamps.push({ pageIndex: state.pageNum - 1, x, y, w, h, bytes: state.sig.bytes, type: state.sig.type, previewUrl: state.sig.previewUrl });
     }
     drawOverlay();
     updateSummary();
@@ -286,6 +289,39 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
     state.stamps = state.stamps.filter((s) => s.pageIndex !== state.pageNum - 1);
     drawOverlay();
     updateSummary();
+  });
+
+
+  // 1-Click Smart PII Auto-Redactor
+  els.autoPii?.addEventListener("click", async () => {
+    if (!state.doc) return;
+    try {
+      setStatus("status-redact", "Scanning current page for Emails, Phones, PAN, Aadhaar, SSN & Cards…");
+      const found = await scanPageForPII(state.doc, state.pageNum);
+      if (!found.length) {
+        setStatus("status-redact", "No standard PII patterns detected on this page.");
+        return;
+      }
+      snapshot();
+      const idx = state.pageNum - 1;
+      state.redactions[idx] = [...(state.redactions[idx] || []), ...found];
+      drawOverlay();
+      updateSummary();
+      setStatus("status-redact", `Auto-detected ${found.length} PII item(s) on Page ${state.pageNum}. Review boxes, then click Redact & Download.`);
+    } catch (err) {
+      setStatus("status-redact", err.message, true);
+    }
+  });
+
+  // Restore saved signature from chrome.storage.local
+  storageGet("vaultpdf_saved_sig", null).then((saved) => {
+    if (!saved?.b64) return;
+    try {
+      const bin = atob(saved.b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      setSignature({ bytes, type: saved.type || "png", aspect: saved.aspect || 0.36 });
+    } catch {}
   });
 
   // --- signature: drawn, typed, or uploaded ---
@@ -352,6 +388,9 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
         return;
       }
       setSignature({ bytes, type, aspect });
+      let b64 = "";
+      for (let i = 0; i < bytes.length; i++) b64 += String.fromCharCode(bytes[i]);
+      storageSet("vaultpdf_saved_sig", { b64: btoa(b64), type, aspect });
       setStatus("status-redact", "Signature ready. Switch to Sign mode and click the page to place it.");
     } catch (err) {
       setStatus("status-redact", err.message, true);
@@ -365,7 +404,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   }
 
   function setSignature(sig) {
-    if (state.sig?.previewUrl) URL.revokeObjectURL(state.sig.previewUrl);
+    if (state.sig?.previewUrl && !state.stamps.some((s) => s.previewUrl === state.sig.previewUrl)) URL.revokeObjectURL(state.sig.previewUrl);
     const previewUrl = URL.createObjectURL(new Blob([sig.bytes], { type: sig.type === "jpg" ? "image/jpeg" : "image/png" }));
     state.sig = { ...sig, previewUrl };
     els.sigPreview.src = previewUrl;

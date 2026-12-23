@@ -16,14 +16,6 @@ export function assertNotEncrypted(bytes, name = "This file") {
   }
 }
 
-/** Async, cheap check for a File/Blob: reads only the head and tail, never the whole file. */
-export async function isEncryptedFile(file) {
-  const head = new TextDecoder("latin1").decode(new Uint8Array(await file.slice(0, 8 * 1024 * 1024).arrayBuffer()));
-  const tailStart = Math.max(0, file.size - 64 * 1024);
-  const tail = new TextDecoder("latin1").decode(new Uint8Array(await file.slice(tailStart).arrayBuffer()));
-  return /\/Encrypt\b/.test(head) || /\/Encrypt\b/.test(tail);
-}
-
 export function hasPdfLib() {
   return typeof window !== "undefined" && !!window.PDFLib;
 }
@@ -148,9 +140,8 @@ export function parsePageRanges(rangeStr, totalPages) {
   for (const part of parts) {
     if (part.includes("-")) {
       const [aStr, bStr] = part.split("-").map((s) => s.trim());
-      let a = Math.max(1, parseInt(aStr, 10) || 1);
-      let b = Math.min(totalPages, parseInt(bStr, 10) || totalPages);
-      if (a > b) [a, b] = [b, a]; // "4-2" means pages 2 to 4
+      const a = Math.max(1, parseInt(aStr, 10) || 1);
+      const b = Math.min(totalPages, parseInt(bStr, 10) || totalPages);
       for (let p = a; p <= b; p++) {
         if (!seen.has(p - 1)) { seen.add(p - 1); out.push(p - 1); }
       }
@@ -169,7 +160,6 @@ export async function mergePdfs(files, { stripMetadata = true } = {}) {
   if (!hasPdfLib()) {
     throw new Error("pdf-lib.min.js is not installed in lib/. Run ./setup-libs.sh and reload the extension.");
   }
-  if (!files || files.length === 0) throw new Error("Add at least one PDF to merge.");
   const { PDFDocument } = window.PDFLib;
   const merged = await PDFDocument.create();
   for (const f of files) {
@@ -233,35 +223,16 @@ export async function organizePdf(bytes, pages, { stripMetadata = true } = {}) {
   const total = src.getPageCount();
   if (!pages.length) throw new Error("Keep at least one page.");
   for (const p of pages) {
-    if (p.blank) {
-      // A blank page takes its size from a reference page (default: the first page)
-      const ref = p.sizeFrom ?? 0;
-      if (!Number.isInteger(ref) || ref < 0 || ref >= total) throw new Error("Blank page has no valid reference page.");
-      continue;
-    }
     if (!Number.isInteger(p.index) || p.index < 0 || p.index >= total) {
       throw new Error(`Page ${p.index + 1} does not exist (document has ${total} pages).`);
     }
   }
 
   const out = await PDFDocument.create();
-  // Copy each source page once, then reuse it for repeated entries
-  const cache = new Map();
-  for (const entry of pages) {
-    const { rotate = 0 } = entry;
-    let page;
-    if (entry.blank) {
-      const { width, height } = src.getPage(entry.sizeFrom ?? 0).getSize();
-      page = out.addPage([width, height]);
-    } else {
-      const index = entry.index;
-      let copied = cache.get(index);
-      if (!copied) {
-        [copied] = await out.copyPages(src, [index]);
-        cache.set(index, copied);
-      }
-      page = out.addPage(copied);
-    }
+  // Copy each entry independently so repeated pages can have distinct rotations
+  for (const { index, rotate = 0 } of pages) {
+    const [copied] = await out.copyPages(src, [index]);
+    const page = out.addPage(copied);
     const base = page.getRotation().angle;
     const next = ((((base + rotate) % 360) + 360) % 360);
     page.setRotation(degrees(next));
@@ -275,33 +246,4 @@ export async function organizePdf(bytes, pages, { stripMetadata = true } = {}) {
   }
   const outBytes = await out.save();
   return new Blob([outBytes], { type: "application/pdf" });
-}
-
-/**
- * Splits a PDF into one PDF per page and packs them into a single ZIP (page-001.pdf, ...).
- * Each page keeps its own size and rotation.
- */
-export async function splitEachPage(file, { stripMetadata = true } = {}) {
-  if (!hasPdfLib()) throw new Error("pdf-lib is missing from lib/. Re-download the VaultPDF folder, then reload.");
-  const fflate = window.fflate;
-  if (!fflate) throw new Error("fflate is missing from lib/. Re-download the VaultPDF folder, then reload.");
-  const { PDFDocument } = window.PDFLib;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  assertNotEncrypted(bytes, file.name || "This file");
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-  const total = src.getPageCount();
-  const width = String(total).length;
-  const entries = {};
-  for (let i = 0; i < total; i++) {
-    const one = await PDFDocument.create();
-    const [copied] = await one.copyPages(src, [i]);
-    one.addPage(copied);
-    if (stripMetadata) {
-      one.setTitle(""); one.setAuthor(""); one.setSubject(""); one.setKeywords([]);
-      one.setCreator("VaultPDF"); one.setProducer("VaultPDF");
-    }
-    const out = await one.save();
-    entries[`page-${String(i + 1).padStart(width, "0")}.pdf`] = [out, { level: 6 }];
-  }
-  return new Blob([fflate.zipSync(entries)], { type: "application/zip" });
 }

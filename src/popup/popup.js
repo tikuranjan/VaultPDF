@@ -1,3 +1,23 @@
+import { LANGUAGES, applyLanguage, storageGet, storageSet } from "../engine/i18n.js";
+
+const langSelect = document.getElementById("popup-lang");
+if (langSelect) {
+  Object.entries(LANGUAGES).forEach(([code, info]) => {
+    const opt = document.createElement("option");
+    opt.value = code;
+    opt.textContent = info.label;
+    langSelect.appendChild(opt);
+  });
+  storageGet("vaultpdf_lang", "en").then((saved) => {
+    langSelect.value = saved in LANGUAGES ? saved : "en";
+    applyLanguage(langSelect.value);
+  });
+  langSelect.addEventListener("change", () => {
+    applyLanguage(langSelect.value);
+    storageSet("vaultpdf_lang", langSelect.value);
+  });
+}
+
 document.querySelectorAll(".tile").forEach((btn) => {
   btn.addEventListener("click", () => {
     const tool = btn.getAttribute("data-tool");
