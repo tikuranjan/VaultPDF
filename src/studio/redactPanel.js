@@ -68,6 +68,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   });
   els.input.addEventListener("change", () => {
     const f = Array.from(els.input.files || []).find(acceptPdf);
+    els.input.value = ""; // let the same file be picked again later
     if (f) openPdf(f);
   });
 
@@ -142,7 +143,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   }
 
   function deleteSelected() {
-    const list = state.redactions[state.pageNum] || [];
+    const list = state.redactions[state.pageNum - 1] || [];
     if (state.selected === null || !list[state.selected]) return;
     snapshot();
     list.splice(state.selected, 1);
@@ -162,7 +163,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   // --- overlay: redaction boxes and stamps for the current page ---
   function drawOverlay() {
     els.overlay.querySelectorAll(".box, .stamp").forEach((n) => n.remove());
-    (state.redactions[state.pageNum] || []).forEach((b, i) => {
+    (state.redactions[state.pageNum - 1] || []).forEach((b, i) => {
       const el = box(b, "box redact-box" + (i === state.selected ? " selected" : ""));
       els.overlay.appendChild(el);
     });
@@ -240,7 +241,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
 
     if (state.mode === "redact") {
       const r = rectFrom(start, end);
-      const list = state.redactions[state.pageNum] || [];
+      const list = state.redactions[state.pageNum - 1] || [];
       if (r.w < MIN_BOX || r.h < MIN_BOX) {
         // A click, not a drag: select the box under the pointer (topmost first)
         const hit = list.map((b, i) => ({ b, i })).reverse().find(({ b }) => inside(start, b));
@@ -249,7 +250,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
         return;
       }
       snapshot();
-      state.redactions[state.pageNum] = [...list, r];
+      state.redactions[state.pageNum - 1] = [...list, r];
       state.selected = null;
     } else {
       snapshot();
@@ -281,7 +282,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   els.clearPage.addEventListener("click", () => {
     snapshot();
     state.selected = null;
-    delete state.redactions[state.pageNum];
+    delete state.redactions[state.pageNum - 1];
     state.stamps = state.stamps.filter((s) => s.pageIndex !== state.pageNum - 1);
     drawOverlay();
     updateSummary();

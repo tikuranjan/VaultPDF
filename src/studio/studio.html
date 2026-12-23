@@ -24,6 +24,8 @@
       <button class="tab" data-tab="organize">Organize Pages</button>
       <button class="tab" data-tab="redact">Redact &amp; Sign</button>
       <button class="tab" data-tab="export">PDF → Images &amp; Metadata</button>
+      <button class="tab" data-tab="stamp">Page Numbers &amp; Watermark</button>
+      <button class="tab" data-tab="crop">Crop &amp; Flatten</button>
       <button class="tab" data-tab="exif">EXIF Strip &amp; Convert</button>
       <button class="tab" data-tab="settings">Privacy &amp; Pro</button>
     </nav>
@@ -32,21 +34,23 @@
   <main class="wrap">
     <!-- TAB 1: MERGE PDF -->
     <section class="panel active" id="panel-merge">
-      <h2>Merge Multiple PDFs Offline</h2>
-      <p class="sub">Combine PDFs in your browser. Files never leave your device.</p>
+      <h2>Merge PDFs Offline</h2>
+      <p class="sub">Combine PDFs in your browser. Files never leave your device. Add files in as many picks as you like.</p>
       <div id="pdflib-banner-merge" class="callout warn" hidden>
-        <strong>One-time library setup needed for Merge/Split:</strong> The bundled <code>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.
+        <strong>The PDF engine is missing:</strong> <code>lib/pdf-lib.min.js</code> is not in the extension folder. Re-download the full VaultPDF folder, then reload the extension.
       </div>
       <label class="dropzone" id="drop-merge">
         <input type="file" id="input-merge" accept="application/pdf" multiple hidden />
         <strong>Drop PDF files here</strong>
-        <span>or click to browse (2 or more PDFs)</span>
+        <span>or click to browse. Pick more files later to add to the list.</span>
       </label>
-      <ul class="file-list" id="list-merge"></ul>
+      <div class="merge-head"><span id="merge-summary" class="file-info"></span><button class="btn" id="merge-clear" disabled>Clear all</button></div>
+      <ul class="file-list merge-list" id="list-merge"></ul>
       <div class="controls">
         <label class="chk"><input type="checkbox" id="merge-strip-meta" checked /> Strip PDF author/title metadata</label>
         <button class="btn primary" id="btn-merge" disabled>Merge &amp; Download PDF</button>
       </div>
+      <div class="hint" id="merge-hint"></div>
       <div class="status" id="status-merge"></div>
     </section>
 
@@ -64,8 +68,9 @@
       </label>
       <div class="file-info" id="info-split"></div>
       <div class="controls">
-        <input type="text" id="split-range" class="input" placeholder="Pages to extract (e.g. 1-3, 5)" value="1-2" />
-        <button class="btn primary" id="btn-split" disabled>Extract &amp; Download PDF</button>
+        <input type="text" id="split-range" class="input" placeholder="Pages to extract (e.g. 1-3, 5 or 4-2)" value="1-2" />
+        <label class="chk"><input type="checkbox" id="split-each" /> Each page as its own PDF (ZIP)</label>
+        <button class="btn primary" id="btn-split" disabled>Extract &amp; Download</button>
       </div>
       <div class="status" id="status-split"></div>
     </section>
@@ -155,13 +160,95 @@
           <option value="150" selected>150 DPI (ebook)</option>
           <option value="300">300 DPI (print)</option>
         </select>
-        <input type="text" id="export-pages" class="input" placeholder="Pages, e.g. 1-3, 5 (blank = all)" />
+        <input type="text" id="export-pages" class="input" placeholder="Pages, e.g. 1-3, 5" />
         <button class="btn primary" id="btn-export-images" disabled>Export images (ZIP)</button>
       </div>
       <div class="controls">
         <button class="btn" id="btn-strip-meta" disabled>Strip metadata &amp; Download</button>
       </div>
       <div class="status" id="status-export"></div>
+    </section>
+
+    <!-- TAB: PAGE NUMBERS & WATERMARK -->
+    <section class="panel" id="panel-stamp">
+      <h2>Page Numbers &amp; Watermark</h2>
+      <p class="sub">Add page numbers, a watermark such as DRAFT or CONFIDENTIAL, or both. Applied to every page, in one new PDF.</p>
+      <label class="dropzone" id="drop-stamp">
+        <input type="file" id="input-stamp" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Encrypted PDFs must be unlocked first</span>
+      </label>
+      <div class="file-info" id="info-stamp"></div>
+
+      <div class="card-box">
+        <label class="chk"><input type="checkbox" id="stamp-use-numbers" checked /> <strong>Page numbers</strong></label>
+        <div class="controls">
+          <select id="stamp-position" class="input">
+            <option value="bottom-center" selected>Bottom centre</option>
+            <option value="bottom-right">Bottom right</option>
+            <option value="bottom-left">Bottom left</option>
+            <option value="top-center">Top centre</option>
+            <option value="top-right">Top right</option>
+            <option value="top-left">Top left</option>
+          </select>
+          <input type="text" id="stamp-format" class="input" value="{n} of {total}" placeholder="{n} of {total}" />
+          <label class="chk"><input type="checkbox" id="stamp-skip-first" /> Skip first page</label>
+          <select id="stamp-numerals" class="input">
+            <option value="western" selected>Digits 1 2 3</option>
+            <option value="devanagari">Digits १ २ ३</option>
+            <option value="tamil">Digits ௧ ௨ ௩</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <label class="chk"><input type="checkbox" id="stamp-use-watermark" /> <strong>Watermark</strong></label>
+        <div class="controls">
+          <input type="text" id="stamp-wm-text" class="input" value="DRAFT" maxlength="120" placeholder="Watermark text" />
+          <select id="stamp-wm-angle" class="input">
+            <option value="45" selected>Diagonal</option>
+            <option value="0">Horizontal</option>
+          </select>
+          <label class="chk">Opacity <input type="range" id="stamp-wm-opacity" min="5" max="60" value="18" /></label>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="btn-stamp" disabled>Apply &amp; Download PDF</button>
+      </div>
+      <div class="hint" id="stamp-hint"></div>
+      <div class="status" id="status-stamp"></div>
+    </section>
+
+    <!-- TAB: CROP & FLATTEN -->
+    <section class="panel" id="panel-crop">
+      <h2>Crop Margins &amp; Flatten Forms</h2>
+      <p class="sub">Hide scanner borders or unwanted margins on every page, or flatten fillable forms so they can't be edited.</p>
+      <label class="dropzone" id="drop-crop">
+        <input type="file" id="input-crop" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Encrypted PDFs must be unlocked first</span>
+      </label>
+      <div class="file-info" id="info-crop"></div>
+
+      <div class="card-box">
+        <h3>Crop margins (percent of each page, 0 to 40)</h3>
+        <div class="controls">
+          <label class="chk">Top <input type="number" id="crop-top" class="input" min="0" max="40" step="0.5" value="0" /></label>
+          <label class="chk">Bottom <input type="number" id="crop-bottom" class="input" min="0" max="40" step="0.5" value="0" /></label>
+          <label class="chk">Left <input type="number" id="crop-left" class="input" min="0" max="40" step="0.5" value="0" /></label>
+          <label class="chk">Right <input type="number" id="crop-right" class="input" min="0" max="40" step="0.5" value="0" /></label>
+        </div>
+        <div class="controls"><button class="btn primary" id="btn-crop" disabled>Crop &amp; Download</button></div>
+      </div>
+
+      <div class="card-box">
+        <h3>Flatten form fields</h3>
+        <p class="sub">Turns filled-in fields into plain text on the page. Use it before sending a completed form.</p>
+        <div class="controls"><button class="btn" id="btn-flatten" disabled>Flatten &amp; Download</button></div>
+      </div>
+      <div class="hint" id="crop-hint"></div>
+      <div class="status" id="status-crop"></div>
     </section>
 
     <!-- TAB 5: REDACT & SIGN -->
@@ -238,18 +325,17 @@
 
     <!-- TAB 7: PRIVACY & PRO -->
     <section class="panel" id="panel-settings">
-      <h2>Privacy-First Architecture &amp; Polar.sh Pro</h2>
+      <h2>Privacy &amp; About</h2>
       <div class="callout ok">
-        <strong>Zero Network Mode Active:</strong> All PDF and image operations run strictly inside Chrome memory. Nothing is ever uploaded.
+        <strong>Zero network mode:</strong> PDF and image work runs inside Chrome. Your files are never uploaded, and VaultPDF has no account.
       </div>
       <div class="card-box">
-        <h3>Polar.sh License Key (Optional)</h3>
-        <p class="sub">All starter features are unlocked. When you enable $5 Lifetime Pro gating, paste your Polar license key below.</p>
-        <div class="controls">
-          <input type="text" id="pro-key" class="input" placeholder="POLAR-XXXX-XXXX-XXXX" />
-          <button class="btn primary" id="btn-pro-check">Validate Key</button>
-        </div>
-        <div class="status" id="status-pro"></div>
+        <h3>Every tool is free in this version</h3>
+        <p class="sub">VaultPDF 1.x needs no license key. Paid options, if we add them later, will be announced in the Studio and the store listing first.</p>
+      </div>
+      <div class="card-box">
+        <h3>Privacy policy</h3>
+        <p class="sub">What VaultPDF stores, what it never sends, and the permissions it asks for: <strong>none</strong>.</p>
       </div>
     </section>
   </main>

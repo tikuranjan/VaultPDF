@@ -1,21 +1,12 @@
 {
   "manifest_version": 3,
   "name": "VaultPDF — Offline PDF & Image Privacy Toolkit",
-  "version": "1.0.0",
-  "description": "Merge, split, convert, strip EXIF, and compress PDFs & images to exact KB 100% offline in Chrome. Zero uploads, zero tracking.",
-  "permissions": [
-    "contextMenus"
-  ],
-  "optional_host_permissions": [
-    "https://api.polar.sh/*"
-  ],
+  "version": "1.5.1",
+  "description": "Merge, split, organize, redact, sign, compress and strip metadata from PDFs and images. 100% offline: files never leave your browser.",
+  "permissions": [],
   "action": {
     "default_title": "VaultPDF Studio",
     "default_popup": "src/popup/popup.html"
-  },
-  "background": {
-    "service_worker": "src/background/service-worker.js",
-    "type": "module"
   },
   "icons": {
     "16": "icons/icon16.png",

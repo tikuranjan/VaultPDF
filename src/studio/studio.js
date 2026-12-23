@@ -1,9 +1,12 @@
 import { formatBytes, convertAndStripExif, compressToTargetKB } from "../engine/imageOps.js";
+import { isEncryptedFile, splitEachPage } from "../engine/pdfOps.js";
 import { hasPdfLib, imagesToPdf, mergePdfs, splitPdf } from "../engine/pdfOps.js";
-import { verifyPolarLicense } from "../engine/proLicense.js";
 import { initRedactPanel } from "./redactPanel.js";
 import { initThumbnailGrid } from "./thumbnailGrid.js";
 import { initExportPanel } from "./exportPanel.js";
+import { initMergePanel } from "./mergePanel.js";
+import { initStampPanel } from "./stampPanel.js";
+import { initCropPanel } from "./cropPanel.js";
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -33,7 +36,11 @@ function bindDropzone(dropId, inputId, onFiles) {
     if (e.dataTransfer?.files?.length) onFiles(Array.from(e.dataTransfer.files));
   });
   input.addEventListener("change", () => {
-    if (input.files?.length) onFiles(Array.from(input.files));
+    if (input.files?.length) {
+      const files = Array.from(input.files);
+      input.value = ""; // let the same file be picked again later
+      onFiles(files);
+    }
   });
 }
 
@@ -56,37 +63,32 @@ if (!hasPdfLib()) {
   document.getElementById("pdflib-banner-split").hidden = false;
 }
 
-// --- 1. MERGE PDF ---
-let mergeFiles = [];
-bindDropzone("drop-merge", "input-merge", (files) => {
-  mergeFiles = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
-  const ul = document.getElementById("list-merge");
-  ul.innerHTML = mergeFiles.map((f, i) => `<li><span>${i + 1}. ${f.name}</span><span>${formatBytes(f.size)}</span></li>`).join("");
-  document.getElementById("btn-merge").disabled = mergeFiles.length < 2;
-  setStatus("status-merge", mergeFiles.length ? `${mergeFiles.length} PDF(s) ready.` : "");
-});
-document.getElementById("btn-merge").addEventListener("click", async () => {
-  try {
-    setStatus("status-merge", "Merging PDFs locally...");
-    const strip = document.getElementById("merge-strip-meta").checked;
-    const blob = await mergePdfs(mergeFiles, { stripMetadata: strip });
-    downloadBlob(blob, "vaultpdf-merged.pdf");
-    setStatus("status-merge", `Done! Merged ${mergeFiles.length} PDFs (${formatBytes(blob.size)}).`);
-  } catch (err) {
-    setStatus("status-merge", err.message, true);
-  }
-});
+// --- 1. MERGE PDF (see mergePanel.js) ---
+initMergePanel({ setStatus, downloadBlob, formatBytes });
 
 // --- 2. SPLIT PDF ---
 let splitFile = null;
-bindDropzone("drop-split", "input-split", (files) => {
+bindDropzone("drop-split", "input-split", async (files) => {
   splitFile = files[0] || null;
+  if (splitFile && await isEncryptedFile(splitFile)) {
+    setStatus("status-split", `${splitFile.name} is password-protected or encrypted. Unlock it first, then split.`, true);
+    splitFile = null;
+  }
   document.getElementById("info-split").textContent = splitFile ? `Selected: ${splitFile.name} (${formatBytes(splitFile.size)})` : "";
   document.getElementById("btn-split").disabled = !splitFile;
   setStatus("status-split", "");
 });
 document.getElementById("btn-split").addEventListener("click", async () => {
   try {
+    const eachPage = document.getElementById("split-each").checked;
+    if (eachPage) {
+      setStatus("status-split", "Splitting every page locally...");
+      const zip = await splitEachPage(splitFile);
+      const base = splitFile.name.replace(/\.pdf$/i, "");
+      downloadBlob(zip, `${base}-pages.zip`);
+      setStatus("status-split", `Done! ${base} split into single-page PDFs (${formatBytes(zip.size)}).`);
+      return;
+    }
     setStatus("status-split", "Extracting pages locally...");
     const range = document.getElementById("split-range").value;
     const { blob, pageCount, totalPages } = await splitPdf(splitFile, range);
@@ -167,20 +169,7 @@ document.getElementById("btn-exif").addEventListener("click", async () => {
   }
 });
 
-// --- 6. POLAR PRO KEY CHECK ---
-document.getElementById("btn-pro-check").addEventListener("click", async () => {
-  try {
-    const key = document.getElementById("pro-key").value;
-    const res = await verifyPolarLicense(key);
-    if (!res.ok) {
-      setStatus("status-pro", res.error || "Invalid key.", true);
-    } else {
-      setStatus("status-pro", `Key format valid (${res.key}). Add your Polar Organization ID in proLicense.js for live verification.`);
-    }
-  } catch (err) {
-    setStatus("status-pro", err.message, true);
-  }
-});
+// --- 6. PRIVACY & ABOUT (v1.x has no paid features; the Polar check is not wired in) ---
 
 // --- 7. REDACT & SIGN ---
 initRedactPanel({ setStatus, downloadBlob, formatBytes });
@@ -190,3 +179,9 @@ initThumbnailGrid({ setStatus, downloadBlob, formatBytes });
 
 // --- 9. PDF EXPORT & METADATA ---
 initExportPanel({ setStatus, downloadBlob, formatBytes });
+
+// --- 10. PAGE NUMBERS & WATERMARK ---
+initStampPanel({ setStatus, downloadBlob, formatBytes });
+
+// --- 11. CROP & FLATTEN ---
+initCropPanel({ setStatus, downloadBlob, formatBytes });
