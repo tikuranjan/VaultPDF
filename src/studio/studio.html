@@ -26,6 +26,7 @@
       <button class="tab" data-tab="export">PDF → Images &amp; Metadata</button>
       <button class="tab" data-tab="stamp">Page Numbers &amp; Watermark</button>
       <button class="tab" data-tab="crop">Crop &amp; Flatten</button>
+      <button class="tab" data-tab="edit">Edit PDF</button>
       <button class="tab" data-tab="exif">EXIF Strip &amp; Convert</button>
       <button class="tab" data-tab="settings">Privacy &amp; Pro</button>
     </nav>
@@ -249,6 +250,56 @@
       </div>
       <div class="hint" id="crop-hint"></div>
       <div class="status" id="status-crop"></div>
+    </section>
+
+    <!-- TAB: EDIT PDF -->
+    <section class="panel" id="panel-edit">
+      <h2>Edit PDF</h2>
+      <p class="sub">Add text (including Hindi and Tamil), highlights, boxes, pen strokes, images, and white-out covers. Existing text is not edited in place.</p>
+      <label class="dropzone" id="drop-edit">
+        <input type="file" id="input-edit" accept="application/pdf" hidden />
+        <strong>Drop a PDF here</strong>
+        <span>Encrypted PDFs must be unlocked first</span>
+      </label>
+      <div class="file-info" id="info-edit"></div>
+
+      <div id="edit-viewer" hidden>
+        <div class="controls edit-tools">
+          <button class="btn" data-edit-tool="text">Text</button>
+          <button class="btn" data-edit-tool="highlight">Highlight</button>
+          <button class="btn" data-edit-tool="box">Box</button>
+          <button class="btn" data-edit-tool="pen">Pen</button>
+          <button class="btn" data-edit-tool="image">Image</button>
+          <button class="btn" data-edit-tool="whiteout">White-out</button>
+        </div>
+        <div class="controls">
+          <input type="text" id="edit-text" class="input" placeholder="Text to add (Hindi, Tamil and Latin supported)" maxlength="400" />
+          <input type="number" id="edit-size" class="input" value="14" min="6" max="200" title="Text size in points" />
+          <input type="color" id="edit-color" value="#000000" title="Colour" />
+          <input type="file" id="edit-image" accept="image/png,image/jpeg" class="input" />
+        </div>
+        <div class="controls">
+          <button class="btn" id="edit-prev">Prev</button>
+          <span id="edit-page-label" class="file-info"></span>
+          <button class="btn" id="edit-next">Next</button>
+          <button class="btn" id="edit-undo" disabled>Undo</button>
+          <button class="btn" id="edit-clear-page" disabled>Clear page edits</button>
+        </div>
+        <div class="redact-stage" id="edit-stage">
+          <div class="redact-page">
+            <canvas id="edit-canvas"></canvas>
+            <div id="edit-overlay" class="redact-overlay edit-overlay" data-tool="text"></div>
+          </div>
+        </div>
+        <div class="callout warn" id="edit-warn" hidden>White-out only covers the text. It stays selectable and searchable. To remove text permanently, use Redact &amp; Sign.</div>
+      </div>
+
+      <div class="controls">
+        <span id="edit-summary" class="file-info"></span>
+        <button class="btn primary" id="btn-edit-export" disabled>Apply &amp; Download PDF</button>
+      </div>
+      <div class="hint" id="edit-hint"></div>
+      <div class="status" id="status-edit"></div>
     </section>
 
     <!-- TAB 5: REDACT & SIGN -->

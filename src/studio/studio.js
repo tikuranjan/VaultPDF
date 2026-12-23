@@ -7,6 +7,7 @@ import { initExportPanel } from "./exportPanel.js";
 import { initMergePanel } from "./mergePanel.js";
 import { initStampPanel } from "./stampPanel.js";
 import { initCropPanel } from "./cropPanel.js";
+import { initEditPanel } from "./editPanel.js";
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -185,3 +186,6 @@ initStampPanel({ setStatus, downloadBlob, formatBytes });
 
 // --- 11. CROP & FLATTEN ---
 initCropPanel({ setStatus, downloadBlob, formatBytes });
+
+// --- 12. EDIT PDF ---
+initEditPanel({ setStatus, downloadBlob, formatBytes });
