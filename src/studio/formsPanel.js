@@ -1,5 +1,6 @@
 // VaultPDF Studio — AcroForm Filler & Flattener panel
 import { inspectPdfForm, fillPdfForm } from "../engine/pdfForms.js";
+import { t as tr } from "../engine/i18n.js";
 
 export function initFormsPanel({ setStatus, downloadBlob, formatBytes }) {
   const $ = (id) => document.getElementById(id);
@@ -33,14 +34,14 @@ export function initFormsPanel({ setStatus, downloadBlob, formatBytes }) {
 
   async function openFormPdf(f) {
     try {
-      setStatus("status-forms", "Inspecting form fields locally…");
+      setStatus("status-forms", tr("m_inspecting_form_fields_locally_5140c5"));
       bytes = new Uint8Array(await f.arrayBuffer());
       fields = await inspectPdfForm(bytes, window.PDFLib);
       file = f;
-      els.info.textContent = `Selected: ${f.name} (${formatBytes(f.size)}, ${fields.length} form field(s))`;
+      els.info.textContent = tr("m_selected_0_1_2_c4847e", [f.name, formatBytes(f.size), fields.length]);
       renderFields();
       els.btn.disabled = fields.length === 0;
-      setStatus("status-forms", fields.length ? "Fill fields below and save." : "No interactive AcroForm fields found in this PDF.", !fields.length);
+      setStatus("status-forms", fields.length ? tr("m_fill_fields_below_and_bebf97") : tr("m_no_interactive_acroform_fields_4b2709"), !fields.length);
     } catch (err) {
       setStatus("status-forms", err.message, true);
     }
@@ -65,7 +66,7 @@ export function initFormsPanel({ setStatus, downloadBlob, formatBytes }) {
         ctrl.className = "input";
         const blank = document.createElement("option");
         blank.value = "";
-        blank.textContent = "— Select —";
+        blank.textContent = tr("m_select_3fcf56");
         ctrl.appendChild(blank);
         (f.options || []).forEach((opt) => {
           const o = document.createElement("option");
@@ -92,7 +93,7 @@ export function initFormsPanel({ setStatus, downloadBlob, formatBytes }) {
     if (!file || !bytes) return;
     try {
       els.btn.disabled = true;
-      setStatus("status-forms", "Saving filled PDF locally…");
+      setStatus("status-forms", tr("m_saving_filled_pdf_locally_d49291"));
       const values = {};
       els.list.querySelectorAll("[data-field-name]").forEach((el) => {
         const name = el.dataset.fieldName;
@@ -101,7 +102,7 @@ export function initFormsPanel({ setStatus, downloadBlob, formatBytes }) {
       const blob = await fillPdfForm(bytes, window.PDFLib, values, { flatten: els.flatten.checked });
       const baseName = file.name.replace(/\.pdf$/i, "");
       downloadBlob(blob, `${baseName}-filled.pdf`);
-      setStatus("status-forms", `Done! Saved ${els.flatten.checked ? "flattened " : ""}PDF (${formatBytes(blob.size)}).`);
+      setStatus("status-forms", els.flatten.checked ? tr("m_done_saved_flattened_pdf_a7408d", [formatBytes(blob.size)]) : tr("m_done_saved_pdf_0_7e790d", [formatBytes(blob.size)]));
     } catch (err) {
       setStatus("status-forms", err.message, true);
     } finally {

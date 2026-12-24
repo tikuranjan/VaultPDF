@@ -4,6 +4,7 @@
 // Both run locally. ZIP packaging uses the bundled fflate (window.fflate).
 
 import { assertNotEncrypted } from "./pdfOps.js";
+import { t as tr } from "./i18n.js";
 
 const ALLOWED_DPI = [72, 150, 300];
 
@@ -24,8 +25,8 @@ export async function pdfToImages(bytes, pdfjsLib, {
   zip = true,
   onProgress = () => {}
 } = {}) {
-  if (!ALLOWED_DPI.includes(dpi)) throw new Error(`DPI must be one of ${ALLOWED_DPI.join(", ")}.`);
-  if (format !== "png" && format !== "jpg") throw new Error("Format must be png or jpg.");
+  if (!ALLOWED_DPI.includes(dpi)) throw new Error(tr("m_dpi_must_be_one_ac5889", [ALLOWED_DPI.join(", ")]));
+  if (format !== "png" && format !== "jpg") throw new Error(tr("m_format_must_be_png_f6abeb"));
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   assertNotEncrypted(u8);
 
@@ -33,14 +34,14 @@ export async function pdfToImages(bytes, pdfjsLib, {
   try {
     doc = await pdfjsLib.getDocument({ data: u8.slice(0) }).promise;
   } catch (err) {
-    if (err?.name === "PasswordException") throw new Error("This PDF is password-protected. Unlock it first.");
+    if (err?.name === "PasswordException") throw new Error(tr("m_this_pdf_is_password_b1d494"));
     throw err;
   }
 
   const targets = pages ?? Array.from({ length: doc.numPages }, (_, i) => i);
   for (const i of targets) {
     if (!Number.isInteger(i) || i < 0 || i >= doc.numPages) {
-      throw new Error(`Page ${i + 1} does not exist (document has ${doc.numPages} pages).`);
+      throw new Error(tr("m_page_0_does_not_de8118", [i + 1, doc.numPages]));
     }
   }
 
@@ -75,7 +76,7 @@ export async function pdfToImages(bytes, pdfjsLib, {
 /** Packages {name, blob} entries into one ZIP Blob with fflate (store-level compression, images are already compressed). */
 export async function zipFiles(files) {
   const fflate = window.fflate;
-  if (!fflate) throw new Error("fflate is missing from lib/. Re-download the VaultPDF folder, then reload.");
+  if (!fflate) throw new Error(tr("m_fflate_is_missing_from_57b249"));
   const entries = {};
   for (const f of files) entries[f.name] = [new Uint8Array(await f.blob.arrayBuffer()), { level: 0 }];
   const zipped = fflate.zipSync(entries);
@@ -89,7 +90,7 @@ export async function zipFiles(files) {
  */
 export async function stripPdfMetadata(bytes) {
   const PDFLib = window.PDFLib;
-  if (!PDFLib) throw new Error("pdf-lib is missing from lib/. Re-download the VaultPDF folder, then reload.");
+  if (!PDFLib) throw new Error(tr("m_pdf_lib_is_missing_f68095"));
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   assertNotEncrypted(u8);
   const doc = await PDFLib.PDFDocument.load(u8, { ignoreEncryption: true, updateMetadata: false });

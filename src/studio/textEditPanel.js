@@ -3,6 +3,7 @@
 
 import { applyTextEdits } from "../engine/pdfTextEdit.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
+import { t as tr } from "../engine/i18n.js";
 
 const MIN_BOX = 0.005;
 const STAGE_MAX_PX = 760;
@@ -62,12 +63,13 @@ export function initTextEditPanel({ setStatus, downloadBlob, formatBytes }) {
   });
   els.input.addEventListener("change", () => {
     const f = Array.from(els.input.files || []).find(acceptPdf);
+    els.input.value = ""; // let the same file be picked again later
     if (f) openPdf(f);
   });
 
   async function openPdf(file) {
     try {
-      setStatus("status-edittext", "Opening PDF locally…");
+      setStatus("status-edittext", tr("m_opening_pdf_locally_ed4ac1"));
       const lib = await loadPdfJs();
       const bytes = await file.arrayBuffer();
       const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
@@ -79,13 +81,13 @@ export function initTextEditPanel({ setStatus, downloadBlob, formatBytes }) {
       state.texts = [];
       state.selected = null;
       state.history = [];
-      els.info.textContent = `Selected: ${file.name} (${formatBytes(file.size)}, ${doc.numPages} pages)`;
+      els.info.textContent = tr("m_selected_0_1_2_bfe10b", [file.name, formatBytes(file.size), doc.numPages]);
       els.viewer.hidden = false;
       await renderPage(1);
-      setStatus("status-edittext", "Click anywhere on the page to place text, or switch to Whiteout to cover existing text.");
+      setStatus("status-edittext", tr("m_click_anywhere_on_the_313346"));
     } catch (err) {
       const pwd = err?.name === "PasswordException";
-      setStatus("status-edittext", pwd ? "This PDF is password-protected. Unlock it first." : err.message, true);
+      setStatus("status-edittext", pwd ? tr("m_this_pdf_is_password_b1d494") : err.message, true);
     }
   }
 
@@ -107,7 +109,7 @@ export function initTextEditPanel({ setStatus, downloadBlob, formatBytes }) {
     await page.render({ canvasContext: els.canvas.getContext("2d"), viewport: vp }).promise;
     page.cleanup();
     drawOverlay();
-    els.pageLabel.textContent = `Page ${n} of ${state.numPages}`;
+    els.pageLabel.textContent = tr("m_page_0_of_1_c10e74", [n, state.numPages]);
     els.prev.disabled = n <= 1;
     els.next.disabled = n >= state.numPages;
     updateSummary();
@@ -334,7 +336,7 @@ export function initTextEditPanel({ setStatus, downloadBlob, formatBytes }) {
       state.whiteouts[pageIdx] = [...list, r];
       state.selected = { kind: "whiteout", idx: state.whiteouts[pageIdx].length - 1 };
     } else {
-      const text = els.textInput.value.trim() || "New text";
+      const text = els.textInput.value.trim() || tr("m_new_text_606bbf");
       if (!els.textInput.value.trim()) els.textInput.value = text;
       snapshot();
       const item = {
@@ -358,27 +360,32 @@ export function initTextEditPanel({ setStatus, downloadBlob, formatBytes }) {
 
   function updateSummary() {
     const wCount = Object.values(state.whiteouts).reduce((n, a) => n + a.length, 0);
-    const tCount = state.texts.length;
+    const tCount = state.texts.filter((t) => String(t.text || "").trim() !== "").length;
     els.summary.textContent = state.doc
-      ? `${tCount} text item(s) · ${wCount} whiteout box(es)`
+      ? tr("m_0_text_item_s_618c2a", [tCount, wCount])
       : "";
     els.exportBtn.disabled = !state.doc || (wCount === 0 && tCount === 0);
   }
 
   els.exportBtn.addEventListener("click", async () => {
     try {
-      setStatus("status-edittext", "Saving edited PDF locally…");
+      setStatus("status-edittext", tr("m_saving_edited_pdf_locally_81ab6b"));
       els.exportBtn.disabled = true;
       const bytes = await state.file.arrayBuffer();
+      const skipped = [];
       const blob = await applyTextEdits({
         pdfBytes: bytes,
         PDFLib: window.PDFLib,
         whiteouts: state.whiteouts,
-        texts: state.texts
+        texts: state.texts,
+        onSkip: (sk) => skipped.push(sk)
       });
       const base = state.file.name.replace(/\.pdf$/i, "");
       downloadBlob(blob, `${base}-edited.pdf`);
-      setStatus("status-edittext", `Done! Saved edited PDF (${formatBytes(blob.size)}).`);
+      const note = skipped.length
+        ? ` ${skipped.length} item(s) were not added: ${skipped.map((sk) => `page ${sk.page} ${sk.kind === "text" ? "text" : "whiteout"} (${sk.reason})`).join("; ")}.`
+        : "";
+      setStatus("status-edittext", tr("m_done_saved_edited_pdf_04c4c8", [formatBytes(blob.size), note]), skipped.length > 0);
     } catch (err) {
       setStatus("status-edittext", err.message, true);
     } finally {

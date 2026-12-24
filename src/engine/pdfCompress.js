@@ -6,13 +6,18 @@ import { assertNotEncrypted } from "./pdfOps.js";
 
 const PDF_POINTS_PER_INCH = 72;
 
-async function buildCompressedPdf(pdfJsDoc, PDFLib, dpi, quality, onProgress) {
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw new DOMException("Compression cancelled", "AbortError");
+}
+
+async function buildCompressedPdf(pdfJsDoc, PDFLib, dpi, quality, onProgress, signal) {
   const { PDFDocument } = PDFLib;
   const out = await PDFDocument.create();
   const scale = dpi / PDF_POINTS_PER_INCH;
   const numPages = pdfJsDoc.numPages;
 
   for (let i = 1; i <= numPages; i++) {
+    throwIfAborted(signal);
     const page = await pdfJsDoc.getPage(i);
     const vp = page.getViewport({ scale });
     const w = Math.max(1, Math.ceil(vp.width));
@@ -42,23 +47,24 @@ async function buildCompressedPdf(pdfJsDoc, PDFLib, dpi, quality, onProgress) {
   return new Blob([outBytes], { type: "application/pdf" });
 }
 
-export async function compressPdfPreset(pdfBytes, pdfjsLib, PDFLib, { dpi = 150, quality = 0.72, onProgress } = {}) {
+export async function compressPdfPreset(pdfBytes, pdfjsLib, PDFLib, { dpi = 150, quality = 0.72, onProgress, signal } = {}) {
   const u8 = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   assertNotEncrypted(u8);
   const pdfJsDoc = await pdfjsLib.getDocument({ data: u8.slice(0) }).promise;
   try {
-    const blob = await buildCompressedPdf(pdfJsDoc, PDFLib, dpi, quality, onProgress);
+    const blob = await buildCompressedPdf(pdfJsDoc, PDFLib, dpi, quality, onProgress, signal);
     return { blob, originalBytes: u8.byteLength, finalBytes: blob.size, dpi, quality, targetMet: true };
   } finally {
     pdfJsDoc.destroy();
   }
 }
 
-export async function compressPdfToTargetKB(pdfBytes, pdfjsLib, PDFLib, targetKB, { onProgress } = {}) {
+export async function compressPdfToTargetKB(pdfBytes, pdfjsLib, PDFLib, targetKB, { onProgress, signal } = {}) {
   const targetBytes = Math.max(20, Number(targetKB) || 200) * 1024;
   const u8 = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   assertNotEncrypted(u8);
 
+  throwIfAborted(signal);
   const pdfJsDoc = await pdfjsLib.getDocument({ data: u8.slice(0) }).promise;
   const dpiSteps = [150, 110, 85, 65, 50];
   let smallest = null;
@@ -69,9 +75,19 @@ export async function compressPdfToTargetKB(pdfBytes, pdfjsLib, PDFLib, targetKB
       let high = 0.85;
       let bestAtDpi = null;
 
+      // Feasibility probe: if the lowest quality already misses the target at this
+      // resolution, skip the five-pass binary search. Saves most of the work when the
+      // target cannot be met.
+      const floor = await buildCompressedPdf(pdfJsDoc, PDFLib, dpi, low, onProgress, signal);
+      if (!smallest || floor.size < smallest.blob.size) {
+        smallest = { blob: floor, dpi, quality: low };
+      }
+      if (floor.size > targetBytes) continue;
+      bestAtDpi = { blob: floor, dpi, quality: low };
+
       for (let step = 0; step < 5; step++) {
         const mid = (low + high) / 2;
-        const blob = await buildCompressedPdf(pdfJsDoc, PDFLib, dpi, mid, onProgress);
+        const blob = await buildCompressedPdf(pdfJsDoc, PDFLib, dpi, mid, onProgress, signal);
         if (!smallest || blob.size < smallest.blob.size) {
           smallest = { blob, dpi, quality: mid };
         }
@@ -95,6 +111,7 @@ export async function compressPdfToTargetKB(pdfBytes, pdfjsLib, PDFLib, targetKB
       }
     }
 
+    if (!smallest) throw new Error("No pages could be compressed.");
     return {
       blob: smallest.blob,
       originalBytes: u8.byteLength,

@@ -15,28 +15,28 @@
 </head>
 <body>
 <h1>VaultPDF Privacy Policy</h1>
-<p class="meta">Effective date: [INSERT DATE] · Applies to the VaultPDF Chrome extension (version 1.0.x)</p>
+<p class="meta">Effective date: December 24, 2026 · Applies to the VaultPDF Chrome extension (version 2.0.x)</p>
 
 <p class="summary"><strong>In short:</strong> VaultPDF processes your files inside your browser. We do not receive, store, or see your PDFs or images. We do not collect analytics, use trackers, or require an account.</p>
 
 <h2>1. What VaultPDF does with your files</h2>
-<p>Merging, splitting, organizing pages, converting, compressing, redacting, signing, stripping metadata, and removing EXIF/GPS data all run locally in your browser. Your files are read from your device, processed in memory, and saved back to your device when you download the result. VaultPDF does not upload them to any server.</p>
+<p>Merging, splitting, organizing pages, editing text, adding watermarks, filling forms, comparing PDFs, converting, compressing, redacting, signing, stripping metadata, and removing EXIF/GPS data all run locally in your browser. Your files are read from your device, processed in memory, and saved back to your device when you download the result. VaultPDF does not upload them to any server.</p>
 
 <h2>2. Information we collect</h2>
 <p>We collect no personal information. VaultPDF has no accounts, no sign-in, no analytics, no advertising, and no crash reporting that leaves your device.</p>
 
 <h2>3. Network requests</h2>
-<p>VaultPDF does not make network requests when you process files. All libraries it uses (pdf-lib, PDF.js, and fflate) are bundled in the extension and loaded from the extension itself. VaultPDF does not load remote scripts or fonts.</p>
-<p>The optional Pro license check can contact <code>api.polar.sh</code> to validate a license key you enter. This check is only available when the extension is configured with a license organization ID, and it sends only your license key and that ID. Free features never make this request.</p>
+<p>VaultPDF does not make network requests when you process files. All libraries and fonts it uses (pdf-lib, PDF.js, standard fonts, and fflate) are bundled in the extension and loaded locally. VaultPDF does not load remote scripts or fonts.</p>
+<p>The optional Pro license activation contacts <code>api.polar.sh</code> only when you enter a license key and grant the optional host permission. It sends only your license key and the organization ID to verify activation, and caches the result locally so Pro works offline. Free features never make any network request.</p>
 
 <h2>4. Data stored on your device</h2>
-<p>VaultPDF does not write any data to your browser's storage. Files and signatures you work with live in memory while a tab is open and are discarded when you close it.</p>
+<p>VaultPDF uses Chrome's local storage (<code>chrome.storage.local</code>) strictly on your device to save your interface preferences (selected language and light/dark theme), optional reusable presets (saved signatures and watermark settings), and your cached Pro license status. None of this data is synced or transmitted to any server, and it is removed when you uninstall the extension or clear extension storage. PDFs and images you process stay only in memory while a tab is open and are discarded when you close it.</p>
 
 <h2>5. Permissions</h2>
-<p>VaultPDF requests only the <code>contextMenus</code> permission, which adds a right-click menu item for images. It does not request access to websites you visit or to your browsing history.</p>
+<p>VaultPDF requests <code>contextMenus</code> (to add the "Open VaultPDF Studio" right-click menu item) and <code>storage</code> (to save local preferences, presets, and offline license status). Access to <code>https://api.polar.sh/*</code> is declared under <code>optional_host_permissions</code> and requested only if you activate a Pro license. VaultPDF does not request access to websites you visit or to your browsing history.</p>
 
 <h2>6. Third parties</h2>
-<p>We do not share, sell, or rent any data, because we do not receive any. Payments for Pro, if you buy it, are handled by Polar.sh under their own privacy policy.</p>
+<p>We do not share, sell, or rent any data, because we do not receive any. Payments for Lifetime Pro, if you purchase it, are handled by Polar.sh under their own privacy policy.</p>
 
 <h2>7. Children</h2>
 <p>VaultPDF does not knowingly collect information from anyone, including children under 13.</p>
@@ -45,6 +45,6 @@
 <p>If this policy changes, we will update the effective date above and publish the new version at this address.</p>
 
 <h2>9. Contact</h2>
-<p>Questions about this policy: <strong>[INSERT CONTACT EMAIL]</strong></p>
+<p>Questions about this policy: <strong>support@tablelifter.in</strong></p>
 </body>
 </html>

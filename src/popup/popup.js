@@ -1,5 +1,9 @@
 import { LANGUAGES, applyLanguage, storageGet, storageSet } from "../engine/i18n.js";
 
+storageGet("vaultpdf_theme", "dark").then((t) => {
+  document.body.classList.toggle("light", t === "light");
+});
+
 const langSelect = document.getElementById("popup-lang");
 if (langSelect) {
   Object.entries(LANGUAGES).forEach(([code, info]) => {

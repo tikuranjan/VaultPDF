@@ -7,6 +7,7 @@ import { redactAndSign, signatureToPngBytes } from "../engine/pdfRedactSign.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
 import { scanPageForPII } from "../engine/piiScanner.js";
 import { storageGet, storageSet } from "../engine/i18n.js";
+import { t as tr } from "../engine/i18n.js";
 
 const MIN_BOX = 0.005;          // ignore accidental clicks smaller than 0.5% of the page
 const STAMP_WIDTH = 0.24;       // default signature width as a fraction of page width
@@ -76,7 +77,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
 
   async function openPdf(file) {
     try {
-      setStatus("status-redact", "Opening PDF locally…");
+      setStatus("status-redact", tr("m_opening_pdf_locally_ed4ac1"));
       const lib = await loadPdfJs();
       const bytes = await file.arrayBuffer();
       const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
@@ -88,13 +89,13 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
       state.stamps = [];
       state.history = [];
       state.selected = null;
-      els.info.textContent = `Selected: ${file.name} (${formatBytes(file.size)}, ${doc.numPages} pages)`;
+      els.info.textContent = tr("m_selected_0_1_2_bfe10b", [file.name, formatBytes(file.size), doc.numPages]);
       els.viewer.hidden = false;
       await renderPage(1);
       setStatus("status-redact", "");
     } catch (err) {
       const pwd = err?.name === "PasswordException";
-      setStatus("status-redact", pwd ? "This PDF is password-protected. Unlock it first, then redact." : err.message, true);
+      setStatus("status-redact", pwd ? tr("m_this_pdf_is_password_3af1e6") : err.message, true);
     }
   }
 
@@ -117,7 +118,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
     await page.render({ canvasContext: els.canvas.getContext("2d"), viewport: vp }).promise;
     page.cleanup();
     drawOverlay();
-    els.pageLabel.textContent = `Page ${n} of ${state.numPages}`;
+    els.pageLabel.textContent = tr("m_page_0_of_1_c10e74", [n, state.numPages]);
     els.prev.disabled = n <= 1;
     els.next.disabled = n >= state.numPages;
     updateSummary();
@@ -217,7 +218,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   els.overlay.addEventListener("pointerdown", (e) => {
     if (!state.doc) return;
     if (state.mode === "sign" && !state.sig) {
-      setStatus("status-redact", "Create a signature first (see Signature below).", true);
+      setStatus("status-redact", tr("m_create_a_signature_first_b3245b"), true);
       return;
     }
     els.overlay.setPointerCapture(e.pointerId);
@@ -296,10 +297,10 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
   els.autoPii?.addEventListener("click", async () => {
     if (!state.doc) return;
     try {
-      setStatus("status-redact", "Scanning current page for Emails, Phones, PAN, Aadhaar, SSN & Cards…");
+      setStatus("status-redact", tr("m_scanning_current_page_for_b8ac76"));
       const found = await scanPageForPII(state.doc, state.pageNum);
       if (!found.length) {
-        setStatus("status-redact", "No standard PII patterns detected on this page.");
+        setStatus("status-redact", tr("m_no_standard_pii_patterns_f48ec4"));
         return;
       }
       snapshot();
@@ -307,7 +308,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
       state.redactions[idx] = [...(state.redactions[idx] || []), ...found];
       drawOverlay();
       updateSummary();
-      setStatus("status-redact", `Auto-detected ${found.length} PII item(s) on Page ${state.pageNum}. Review boxes, then click Redact & Download.`);
+      setStatus("status-redact", tr("m_auto_detected_0_pii_b7dd17", [found.length, state.pageNum]));
     } catch (err) {
       setStatus("status-redact", err.message, true);
     }
@@ -384,14 +385,14 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
         aspect = bmp.height / bmp.width;
         bmp.close();
       } else {
-        setStatus("status-redact", "Draw, type, or upload a signature first.", true);
+        setStatus("status-redact", tr("m_draw_type_or_upload_70cbe5"), true);
         return;
       }
       setSignature({ bytes, type, aspect });
       let b64 = "";
       for (let i = 0; i < bytes.length; i++) b64 += String.fromCharCode(bytes[i]);
       storageSet("vaultpdf_saved_sig", { b64: btoa(b64), type, aspect });
-      setStatus("status-redact", "Signature ready. Switch to Sign mode and click the page to place it.");
+      setStatus("status-redact", tr("m_signature_ready_switch_to_9f50c4"));
     } catch (err) {
       setStatus("status-redact", err.message, true);
     }
@@ -418,14 +419,14 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
     const pages = Object.keys(state.redactions).filter((k) => state.redactions[k].length).length;
     const stamps = state.stamps.length;
     els.summary.textContent = state.doc
-      ? `${boxes} redaction box(es) on ${pages} page(s) · ${stamps} signature(s)`
+      ? tr("m_0_redaction_box_es_1387c0", [boxes, pages, stamps])
       : "";
     els.exportBtn.disabled = !state.doc || (boxes === 0 && stamps === 0);
   }
 
   els.exportBtn.addEventListener("click", async () => {
     try {
-      setStatus("status-redact", "Permanently redacting locally… (pages with boxes are rasterized at 200 DPI)");
+      setStatus("status-redact", tr("m_permanently_redacting_locally_pages_0840b8"));
       els.exportBtn.disabled = true;
       const lib = await loadPdfJs();
       const bytes = await state.file.arrayBuffer();
@@ -440,7 +441,7 @@ export function initRedactPanel({ setStatus, downloadBlob, formatBytes }) {
       downloadBlob(blob, `${base}-redacted.pdf`);
       setStatus(
         "status-redact",
-        `Done! ${formatBytes(blob.size)}. ${rasterizedPages.length} page(s) flattened to images, text under the boxes removed.`
+        tr("m_done_0_1_page_e174c2", [formatBytes(blob.size), rasterizedPages.length])
       );
     } catch (err) {
       setStatus("status-redact", err.message, true);

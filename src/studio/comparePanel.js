@@ -1,6 +1,7 @@
 // VaultPDF Studio — Visual PDF Comparison (Side-by-Side Diff) panel
 import { renderPageDiff } from "../engine/pdfDiff.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
+import { t as tr } from "../engine/i18n.js";
 
 export function initComparePanel({ setStatus, formatBytes }) {
   const $ = (id) => document.getElementById(id);
@@ -35,19 +36,19 @@ export function initComparePanel({ setStatus, formatBytes }) {
 
   async function showPage(n) {
     pageNum = n;
-    setStatus("status-compare", `Comparing page ${n} of ${maxPages} locally…`);
+    setStatus("status-compare", tr("m_comparing_page_0_of_1b49c6", [n, maxPages]));
     const { diffPct } = await renderPageDiff(docA, docB, n, els.canvasA, els.canvasB, els.canvasDiff);
-    els.label.textContent = `Page ${n} of ${maxPages} · ${diffPct}% pixels changed`;
+    els.label.textContent = tr("m_page_0_of_1_712ce4", [n, maxPages, diffPct]);
     els.prev.disabled = n <= 1;
     els.next.disabled = n >= maxPages;
-    setStatus("status-compare", `Page ${n}: ${diffPct}% visual difference (Green = added in B, Red = removed from A).`);
+    setStatus("status-compare", tr("m_page_0_1_visual_4f96b8", [n, diffPct]));
   }
 
   els.btnRun.addEventListener("click", async () => {
     if (!fileA || !fileB) return;
     try {
       els.btnRun.disabled = true;
-      setStatus("status-compare", "Loading both PDFs locally…");
+      setStatus("status-compare", tr("m_loading_both_pdfs_locally_477577"));
       const lib = await loadPdfJs();
       if (docA) docA.destroy();
       if (docB) docB.destroy();

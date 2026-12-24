@@ -1,6 +1,7 @@
 // VaultPDF Studio — Exact Target-KB & Preset PDF Compressor panel
 import { compressPdfPreset, compressPdfToTargetKB } from "../engine/pdfCompress.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
+import { t as tr } from "../engine/i18n.js";
 
 export function initPdfCompressPanel({ setStatus, downloadBlob, formatBytes }) {
   const $ = (id) => document.getElementById(id);
@@ -11,8 +12,10 @@ export function initPdfCompressPanel({ setStatus, downloadBlob, formatBytes }) {
     mode: $("pdfcompress-mode"),
     kbWrap: $("pdfcompress-kb-wrap"),
     kb: $("pdfcompress-kb"),
-    btn: $("btn-pdfcompress")
+    btn: $("btn-pdfcompress"),
+    cancel: $("btn-pdfcompress-cancel")
   };
+  let controller = null;
   if (!els.drop) return;
 
   let file = null;
@@ -33,7 +36,7 @@ export function initPdfCompressPanel({ setStatus, downloadBlob, formatBytes }) {
 
   function selectFile(f) {
     file = f;
-    els.info.textContent = `Selected: ${f.name} (${formatBytes(f.size)})`;
+    els.info.textContent = tr("m_selected_0_1_6242eb", [f.name, formatBytes(f.size)]);
     els.btn.disabled = false;
     setStatus("status-pdfcompress", "");
   }
@@ -42,26 +45,30 @@ export function initPdfCompressPanel({ setStatus, downloadBlob, formatBytes }) {
     els.kbWrap.hidden = els.mode.value !== "exact";
   });
 
+  els.cancel?.addEventListener("click", () => controller?.abort());
+
   els.btn.addEventListener("click", async () => {
     if (!file) return;
+    controller = new AbortController();
     try {
       els.btn.disabled = true;
+      if (els.cancel) els.cancel.hidden = false;
       const lib = await loadPdfJs();
       const bytes = new Uint8Array(await file.arrayBuffer());
       const mode = els.mode.value;
       const onProgress = (done, total, dpi) =>
-        setStatus("status-pdfcompress", `Compressing page ${done}/${total} at ${dpi} DPI locally…`);
+        setStatus("status-pdfcompress", tr("m_compressing_page_0_1_4a9223", [done, total, dpi]));
 
       let res;
       if (mode === "exact") {
         const targetKB = Number(els.kb.value) || 200;
-        setStatus("status-pdfcompress", `Shrinking PDF under ${targetKB} KB locally…`);
-        res = await compressPdfToTargetKB(bytes, lib, window.PDFLib, targetKB, { onProgress });
+        setStatus("status-pdfcompress", tr("m_shrinking_pdf_under_0_543a11", [targetKB]));
+        res = await compressPdfToTargetKB(bytes, lib, window.PDFLib, targetKB, { onProgress, signal: controller.signal });
       } else {
         const presets = { screen: { dpi: 100, quality: 0.65 }, ebook: { dpi: 150, quality: 0.75 }, print: { dpi: 220, quality: 0.85 } };
         const p = presets[mode] || presets.ebook;
-        setStatus("status-pdfcompress", `Compressing PDF (${p.dpi} DPI) locally…`);
-        res = await compressPdfPreset(bytes, lib, window.PDFLib, { ...p, onProgress });
+        setStatus("status-pdfcompress", tr("m_compressing_pdf_0_dpi_425644", [p.dpi]));
+        res = await compressPdfPreset(bytes, lib, window.PDFLib, { ...p, onProgress, signal: controller.signal });
       }
 
       const pct = Math.max(0, Math.round((1 - res.finalBytes / res.originalBytes) * 100));
@@ -69,14 +76,20 @@ export function initPdfCompressPanel({ setStatus, downloadBlob, formatBytes }) {
       downloadBlob(res.blob, `${baseName}-compressed.pdf`);
       const summary = `${formatBytes(res.originalBytes)} → ${formatBytes(res.finalBytes)} (${pct}% smaller, ${res.dpi} DPI).`;
       if (res.targetMet) {
-        setStatus("status-pdfcompress", `Done! ${summary}`);
+        setStatus("status-pdfcompress", tr("m_done_0_d90df1", [summary]));
       } else {
-        setStatus("status-pdfcompress", `Could not reach target KB; saved smallest result: ${summary}`, true);
+        setStatus("status-pdfcompress", tr("m_could_not_reach_target_36e6de", [summary]), true);
       }
     } catch (err) {
-      setStatus("status-pdfcompress", err.message, true);
+      if (err?.name === "AbortError") {
+        setStatus("status-pdfcompress", tr("m_compression_cancelled_7a2d9e"));
+      } else {
+        setStatus("status-pdfcompress", err.message, true);
+      }
     } finally {
       els.btn.disabled = !file;
+      if (els.cancel) els.cancel.hidden = true;
+      controller = null;
     }
   });
 }

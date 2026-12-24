@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VaultPDF \u2014 Offline PDF & Image Privacy Toolkit",
-  "version": "2.0.0",
+  "version": "2.0.10",
   "description": "Merge, split, convert, strip EXIF, and compress PDFs & images to exact KB 100% offline in Chrome. Zero uploads, zero tracking.",
   "permissions": [
     "contextMenus",

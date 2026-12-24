@@ -38,6 +38,7 @@ export async function convertAndStripExif(file, { format = "image/jpeg", quality
   bmp.close();
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, format, quality));
+  if (!blob) throw new Error("This image is too large for the browser to encode. Try a smaller image.");
   return { blob, width: w, height: h };
 }
 
@@ -70,8 +71,11 @@ export async function compressToTargetKB(file, targetKB, format = "image/jpeg") 
       ctx.fillRect(0, 0, w, h);
     }
     ctx.drawImage(bmp, 0, 0, w, h);
-    return new Promise((resolve) =>
-      canvas.toBlob((blob) => resolve({ blob, width: w, height: h }), format, q)
+    return new Promise((resolve, reject) =>
+      canvas.toBlob((blob) => {
+        if (!blob) reject(new Error("This image is too large for the browser to encode. Try a smaller image."));
+        else resolve({ blob, width: w, height: h });
+      }, format, q)
     );
   };
 

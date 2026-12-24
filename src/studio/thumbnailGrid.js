@@ -6,6 +6,7 @@
 
 import { organizePdf } from "../engine/pdfOps.js";
 import { loadPdfJs } from "./pdfjsLoader.js";
+import { t as tr } from "../engine/i18n.js";
 
 const THUMB_SCALE = 0.4;
 
@@ -52,7 +53,7 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
 
   async function openPdf(file) {
     try {
-      setStatus("status-organize", "Reading pages locally…");
+      setStatus("status-organize", tr("m_reading_pages_locally_5c2874"));
       const lib = await loadPdfJs();
       const bytes = new Uint8Array(await file.arrayBuffer());
       const doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
@@ -62,12 +63,12 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
       state.numPages = doc.numPages;
       state.thumbs.clear();
       resetOrder();
-      els.info.textContent = `Selected: ${file.name} (${formatBytes(file.size)}, ${doc.numPages} pages)`;
+      els.info.textContent = tr("m_selected_0_1_2_bfe10b", [file.name, formatBytes(file.size), doc.numPages]);
       els.reset.disabled = false;
       setStatus("status-organize", "");
     } catch (err) {
       const pwd = err?.name === "PasswordException";
-      setStatus("status-organize", pwd ? "This PDF is password-protected. Unlock it first." : err.message, true);
+      setStatus("status-organize", pwd ? tr("m_this_pdf_is_password_b1d494") : err.message, true);
     }
   }
 
@@ -98,15 +99,15 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
       well.appendChild(canvas);
 
       const cap = document.createElement("figcaption");
-      cap.textContent = `${pos + 1} · orig ${entry.index + 1}`;
+      cap.textContent = tr("m_0_orig_1_9b71d5", [pos + 1, entry.index + 1]);
 
       const tools = document.createElement("div");
       tools.className = "thumb-tools";
       tools.append(
-        button("←", "Move left", () => move(pos, pos - 1)),
-        button("→", "Move right", () => move(pos, pos + 1)),
+        button("←", tr("m_move_left_525df5"), () => move(pos, pos - 1)),
+        button("→", tr("m_move_right_3a43e5"), () => move(pos, pos + 1)),
         button("⟳", "Rotate 90°", () => rotate(pos)),
-        button("✕", "Delete page", () => remove(pos))
+        button("✕", tr("m_delete_page_260b69"), () => remove(pos))
       );
 
       fig.append(well, cap, tools);
@@ -128,7 +129,8 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
       observer.observe(canvas);
     });
 
-    els.count.textContent = `${state.pages.length} of ${state.numPages} pages kept`;
+    if (els.grid.parentElement) els.grid.parentElement.hidden = state.pages.length === 0;
+    els.count.textContent = tr("m_0_of_1_pages_85e825", [state.pages.length, state.numPages]);
     els.exportBtn.disabled = state.pages.length === 0;
   }
 
@@ -197,12 +199,12 @@ export function initThumbnailGrid({ setStatus, downloadBlob, formatBytes }) {
   // --- export ---
   els.exportBtn.addEventListener("click", async () => {
     try {
-      setStatus("status-organize", "Building the new PDF locally…");
+      setStatus("status-organize", tr("m_building_the_new_pdf_bccbc3"));
       els.exportBtn.disabled = true;
       const blob = await organizePdf(state.bytes, state.pages.map((p) => ({ index: p.index, rotate: p.rotate })));
       const base = state.file.name.replace(/\.pdf$/i, "");
       downloadBlob(blob, `${base}-organized.pdf`);
-      setStatus("status-organize", `Done! ${state.pages.length} page(s), ${formatBytes(blob.size)}.`);
+      setStatus("status-organize", tr("m_done_0_page_s_b61ae2", [state.pages.length, formatBytes(blob.size)]));
     } catch (err) {
       setStatus("status-organize", err.message, true);
     } finally {

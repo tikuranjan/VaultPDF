@@ -3,17 +3,34 @@
 // - Merge / Split / Strip PDF Metadata uses bundled lib/pdf-lib.min.js when present.
 
 import { convertAndStripExif } from "./imageOps.js";
+import { t as tr } from "./i18n.js";
 
 /**
  * pdf-lib cannot decrypt. With ignoreEncryption it would copy pages whose streams are
  * still encrypted, which yields a corrupt file. So refuse encrypted PDFs with a clear message.
  */
 export function assertNotEncrypted(bytes, name = "This file") {
-  const head = new TextDecoder("latin1").decode(bytes.subarray(0, Math.min(bytes.length, 8 * 1024 * 1024)));
-  const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 64 * 1024)));
-  if (/\/Encrypt\b/.test(head) || /\/Encrypt\b/.test(tail)) {
-    throw new Error(`${name} is password-protected or encrypted. Unlock it first, then merge or split.`);
+  // Scan the whole file in overlapping chunks so an /Encrypt marker anywhere is found.
+  const CHUNK = 4 * 1024 * 1024;
+  const OVERLAP = 32;
+  const dec = new TextDecoder("latin1");
+  for (let start = 0; start < bytes.length; start += CHUNK) {
+    const from = Math.max(0, start - OVERLAP);
+    const text = dec.decode(bytes.subarray(from, Math.min(bytes.length, start + CHUNK)));
+    if (/\/Encrypt\b/.test(text)) {
+      throw new Error(tr("m_0_is_password_protected_25c7a9", [name]));
+    }
   }
+}
+
+/**
+ * Removes page-level annotations (comments, sticky notes, form widgets with author names)
+ * from a page copied into a new document, so copied pages don't carry reviewer identities.
+ */
+export function stripPageAnnotations(page, PDFLib) {
+  page.node.delete(PDFLib.PDFName.of("Annots"));
+  page.node.delete(PDFLib.PDFName.of("PieceInfo"));
+  page.node.delete(PDFLib.PDFName.of("Metadata"));
 }
 
 export function hasPdfLib() {
@@ -136,29 +153,32 @@ export async function imagesToPdf(files, { pageSize = "fit", margin = 24, qualit
 export function parsePageRanges(rangeStr, totalPages) {
   const out = [];
   const seen = new Set();
+  const add = (p) => {
+    if (p >= 1 && p <= totalPages && !seen.has(p - 1)) {
+      seen.add(p - 1);
+      out.push(p - 1);
+    }
+  };
   const parts = String(rangeStr || "").split(",").map((s) => s.trim()).filter(Boolean);
   for (const part of parts) {
     if (part.includes("-")) {
       const [aStr, bStr] = part.split("-").map((s) => s.trim());
-      const a = Math.max(1, parseInt(aStr, 10) || 1);
-      const b = Math.min(totalPages, parseInt(bStr, 10) || totalPages);
-      for (let p = a; p <= b; p++) {
-        if (!seen.has(p - 1)) { seen.add(p - 1); out.push(p - 1); }
-      }
+      const a = aStr === "" ? 1 : parseInt(aStr, 10);
+      const b = bStr === "" ? totalPages : parseInt(bStr, 10);
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < a) continue; // malformed or reversed
+      for (let p = a; p <= Math.min(b, totalPages); p++) add(p);
     } else {
-      const p = parseInt(part, 10);
-      if (p >= 1 && p <= totalPages && !seen.has(p - 1)) {
-        seen.add(p - 1);
-        out.push(p - 1);
-      }
+      add(parseInt(part, 10));
     }
   }
   return out;
 }
 
+function PDFLib_() { return window.PDFLib; }
+
 export async function mergePdfs(files, { stripMetadata = true } = {}) {
   if (!hasPdfLib()) {
-    throw new Error("pdf-lib.min.js is not installed in lib/. Run ./setup-libs.sh and reload the extension.");
+    throw new Error(tr("m_pdf_lib_min_js_377242"));
   }
   const { PDFDocument } = window.PDFLib;
   const merged = await PDFDocument.create();
@@ -167,7 +187,10 @@ export async function mergePdfs(files, { stripMetadata = true } = {}) {
     assertNotEncrypted(bytes, f.name || "A file");
     const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const copied = await merged.copyPages(src, src.getPageIndices());
-    copied.forEach((p) => merged.addPage(p));
+    copied.forEach((p) => {
+      if (stripMetadata) stripPageAnnotations(p, PDFLib_());
+      merged.addPage(p);
+    });
   }
   if (stripMetadata) {
     merged.setTitle("");
@@ -182,7 +205,7 @@ export async function mergePdfs(files, { stripMetadata = true } = {}) {
 
 export async function splitPdf(file, rangeStr, { stripMetadata = true } = {}) {
   if (!hasPdfLib()) {
-    throw new Error("pdf-lib.min.js is not installed in lib/. Run ./setup-libs.sh and reload the extension.");
+    throw new Error(tr("m_pdf_lib_min_js_377242"));
   }
   const { PDFDocument } = window.PDFLib;
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -191,15 +214,21 @@ export async function splitPdf(file, rangeStr, { stripMetadata = true } = {}) {
   const total = src.getPageCount();
   const indices = parsePageRanges(rangeStr, total);
   if (!indices.length) {
-    throw new Error(`No valid pages found in "${rangeStr}" (document has ${total} pages).`);
+    throw new Error(tr("m_no_valid_pages_found_9e2a9a", [rangeStr, total]));
   }
   const outDoc = await PDFDocument.create();
   const copied = await outDoc.copyPages(src, indices);
-  copied.forEach((p) => outDoc.addPage(p));
+  copied.forEach((p) => {
+    if (stripMetadata) stripPageAnnotations(p, window.PDFLib);
+    outDoc.addPage(p);
+  });
   if (stripMetadata) {
     outDoc.setTitle("");
     outDoc.setAuthor("");
+    outDoc.setSubject("");
+    outDoc.setKeywords([]);
     outDoc.setCreator("VaultPDF");
+    outDoc.setProducer("VaultPDF");
   }
   const outBytes = await outDoc.save();
   return { blob: new Blob([outBytes], { type: "application/pdf" }), pageCount: indices.length, totalPages: total };
@@ -214,17 +243,17 @@ export async function splitPdf(file, rangeStr, { stripMetadata = true } = {}) {
  */
 export async function organizePdf(bytes, pages, { stripMetadata = true } = {}) {
   if (!hasPdfLib()) {
-    throw new Error("pdf-lib.min.js is not installed in lib/. Reload the extension.");
+    throw new Error(tr("m_pdf_lib_min_js_4a219d"));
   }
   const { PDFDocument, degrees } = window.PDFLib;
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   assertNotEncrypted(u8);
   const src = await PDFDocument.load(u8, { ignoreEncryption: true });
   const total = src.getPageCount();
-  if (!pages.length) throw new Error("Keep at least one page.");
+  if (!pages.length) throw new Error(tr("m_keep_at_least_one_bc2ac9"));
   for (const p of pages) {
     if (!Number.isInteger(p.index) || p.index < 0 || p.index >= total) {
-      throw new Error(`Page ${p.index + 1} does not exist (document has ${total} pages).`);
+      throw new Error(tr("m_page_0_does_not_de8118", [p.index + 1, total]));
     }
   }
 
@@ -232,6 +261,7 @@ export async function organizePdf(bytes, pages, { stripMetadata = true } = {}) {
   // Copy each entry independently so repeated pages can have distinct rotations
   for (const { index, rotate = 0 } of pages) {
     const [copied] = await out.copyPages(src, [index]);
+    if (stripMetadata) stripPageAnnotations(copied, window.PDFLib);
     const page = out.addPage(copied);
     const base = page.getRotation().angle;
     const next = ((((base + rotate) % 360) + 360) % 360);

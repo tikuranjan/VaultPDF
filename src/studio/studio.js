@@ -9,7 +9,55 @@ import { initPdfCompressPanel } from "./pdfCompressPanel.js";
 import { initWatermarkPanel } from "./watermarkPanel.js";
 import { initFormsPanel } from "./formsPanel.js";
 import { initComparePanel } from "./comparePanel.js";
-import { LANGUAGES, applyLanguage, storageGet, storageSet } from "../engine/i18n.js";
+import { LANGUAGES, applyLanguage, storageGet, storageSet, t as tr } from "../engine/i18n.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function createSvg(children, size = 16, strokeWidth = 1.9) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", String(strokeWidth));
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  children.forEach(([tag, attrs]) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    svg.appendChild(el);
+  });
+  return svg;
+}
+
+function makeLockIcon() {
+  return createSvg([
+    ["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }],
+    ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4" }]
+  ], 16, 2);
+}
+
+function makeSunIcon() {
+  return createSvg([
+    ["circle", { cx: 12, cy: 12, r: 5 }],
+    ["line", { x1: 12, y1: 1, x2: 12, y2: 3 }],
+    ["line", { x1: 12, y1: 21, x2: 12, y2: 23 }],
+    ["line", { x1: 4.22, y1: 4.22, x2: 5.64, y2: 5.64 }],
+    ["line", { x1: 18.36, y1: 18.36, x2: 19.78, y2: 19.78 }],
+    ["line", { x1: 1, y1: 12, x2: 3, y2: 12 }],
+    ["line", { x1: 21, y1: 12, x2: 23, y2: 12 }],
+    ["line", { x1: 4.22, y1: 19.78, x2: 5.64, y2: 18.36 }],
+    ["line", { x1: 18.36, y1: 5.64, x2: 19.78, y2: 4.22 }]
+  ], 16, 1.9);
+}
+
+function makeMoonIcon() {
+  return createSvg([
+    ["path", { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }]
+  ], 16, 1.9);
+}
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -57,14 +105,95 @@ function bindDropzone(dropId, inputId, onFiles) {
   });
 }
 
-// Tab switching
+// Keyboard accessibility for all dropzone labels
+document.querySelectorAll("label.dropzone").forEach((lbl) => {
+  lbl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      lbl.querySelector('input[type="file"]')?.click();
+    }
+  });
+});
+
+// Sidebar collapse (desktop) & slide-over drawer (mobile)
+const sidebarToggle = document.getElementById("btn-sidebar-toggle");
+const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+const isMobile = () => window.matchMedia("(max-width: 860px)").matches;
+
+function syncSidebarExpanded() {
+  if (!sidebarToggle) return;
+  const expanded = isMobile()
+    ? document.body.classList.contains("sidebar-open")
+    : !document.body.classList.contains("sidebar-collapsed");
+  sidebarToggle.setAttribute("aria-expanded", String(expanded));
+}
+function closeMobileDrawer() {
+  document.body.classList.remove("sidebar-open");
+  syncSidebarExpanded();
+}
+if (sidebarToggle) {
+  storageGet("vaultpdf_sidebar_collapsed", false).then((collapsed) => {
+    if (!isMobile()) {
+      document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+    }
+    syncSidebarExpanded();
+  });
+  sidebarToggle.addEventListener("click", () => {
+    if (isMobile()) {
+      document.body.classList.toggle("sidebar-open");
+    } else {
+      const collapsed = document.body.classList.toggle("sidebar-collapsed");
+      storageSet("vaultpdf_sidebar_collapsed", collapsed);
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+    }
+    syncSidebarExpanded();
+  });
+}
+sidebarBackdrop?.addEventListener("click", closeMobileDrawer);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+    closeMobileDrawer();
+  }
+});
+window.addEventListener("resize", () => {
+  if (!isMobile()) document.body.classList.remove("sidebar-open");
+  syncSidebarExpanded();
+});
+
+// Tab switching & sidebar keyboard navigation
 const tabs = document.querySelectorAll(".tab");
 const panels = document.querySelectorAll(".panel");
+const sidebarNavTabs = Array.from(document.querySelectorAll('.sidebar-nav [role="tab"]'));
+
 function switchTab(name) {
-  tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  if (!document.getElementById(`panel-${name}`)) return;
+  tabs.forEach((t) => {
+    const active = t.dataset.tab === name;
+    t.classList.toggle("active", active);
+    if (t.getAttribute("role") === "tab") t.setAttribute("aria-selected", String(active));
+  });
   panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${name}`));
+  if (isMobile()) closeMobileDrawer();
 }
 tabs.forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+document.querySelectorAll("[data-goto-tab]").forEach((el) => {
+  el.addEventListener("click", () => switchTab(el.dataset.gotoTab));
+});
+
+document.querySelector(".sidebar-nav")?.addEventListener("keydown", (e) => {
+  const idx = sidebarNavTabs.indexOf(document.activeElement);
+  if (idx === -1) return;
+  let next = -1;
+  if (e.key === "ArrowDown") next = (idx + 1) % sidebarNavTabs.length;
+  else if (e.key === "ArrowUp") next = (idx - 1 + sidebarNavTabs.length) % sidebarNavTabs.length;
+  else if (e.key === "Home") next = 0;
+  else if (e.key === "End") next = sidebarNavTabs.length - 1;
+  if (next !== -1) {
+    e.preventDefault();
+    sidebarNavTabs[next].focus();
+    switchTab(sidebarNavTabs[next].dataset.tab);
+  }
+});
 
 // Check URL params (?tool=...)
 const params = new URLSearchParams(location.search);
@@ -82,15 +211,15 @@ bindDropzone("drop-merge", "input-merge", (files) => {
   mergeFiles = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
   renderFileList("list-merge", mergeFiles);
   document.getElementById("btn-merge").disabled = mergeFiles.length < 2;
-  setStatus("status-merge", mergeFiles.length ? `${mergeFiles.length} PDF(s) ready.` : "");
+  setStatus("status-merge", mergeFiles.length ? tr("m_0_pdf_s_ready_439661", [mergeFiles.length]) : "");
 });
 document.getElementById("btn-merge").addEventListener("click", async () => {
   try {
-    setStatus("status-merge", "Merging PDFs locally...");
+    setStatus("status-merge", tr("m_merging_pdfs_locally_2f6165"));
     const strip = document.getElementById("merge-strip-meta").checked;
     const blob = await mergePdfs(mergeFiles, { stripMetadata: strip });
     downloadBlob(blob, "vaultpdf-merged.pdf");
-    setStatus("status-merge", `Done! Merged ${mergeFiles.length} PDFs (${formatBytes(blob.size)}).`);
+    setStatus("status-merge", tr("m_done_merged_0_pdfs_db356f", [mergeFiles.length, formatBytes(blob.size)]));
   } catch (err) {
     setStatus("status-merge", err.message, true);
   }
@@ -100,17 +229,17 @@ document.getElementById("btn-merge").addEventListener("click", async () => {
 let splitFile = null;
 bindDropzone("drop-split", "input-split", (files) => {
   splitFile = files[0] || null;
-  document.getElementById("info-split").textContent = splitFile ? `Selected: ${splitFile.name} (${formatBytes(splitFile.size)})` : "";
+  document.getElementById("info-split").textContent = splitFile ? tr("m_selected_0_1_6242eb", [splitFile.name, formatBytes(splitFile.size)]) : "";
   document.getElementById("btn-split").disabled = !splitFile;
   setStatus("status-split", "");
 });
 document.getElementById("btn-split").addEventListener("click", async () => {
   try {
-    setStatus("status-split", "Extracting pages locally...");
+    setStatus("status-split", tr("m_extracting_pages_locally_f2b583"));
     const range = document.getElementById("split-range").value;
     const { blob, pageCount, totalPages } = await splitPdf(splitFile, range);
     downloadBlob(blob, "vaultpdf-extracted.pdf");
-    setStatus("status-split", `Done! Extracted ${pageCount} of ${totalPages} pages (${formatBytes(blob.size)}).`);
+    setStatus("status-split", tr("m_done_extracted_0_of_ad017f", [pageCount, totalPages, formatBytes(blob.size)]));
   } catch (err) {
     setStatus("status-split", err.message, true);
   }
@@ -122,15 +251,15 @@ bindDropzone("drop-img2pdf", "input-img2pdf", (files) => {
   img2PdfFiles = files.filter((f) => f.type.startsWith("image/"));
   renderFileList("list-img2pdf", img2PdfFiles);
   document.getElementById("btn-img2pdf").disabled = img2PdfFiles.length === 0;
-  setStatus("status-img2pdf", img2PdfFiles.length ? `${img2PdfFiles.length} image(s) ready.` : "");
+  setStatus("status-img2pdf", img2PdfFiles.length ? tr("m_0_image_s_ready_a85964", [img2PdfFiles.length]) : "");
 });
 document.getElementById("btn-img2pdf").addEventListener("click", async () => {
   try {
-    setStatus("status-img2pdf", "Building PDF locally (stripping EXIF)...");
+    setStatus("status-img2pdf", tr("m_building_pdf_locally_stripping_d9d387"));
     const pageSize = document.getElementById("img2pdf-size").value;
     const blob = await imagesToPdf(img2PdfFiles, { pageSize });
     downloadBlob(blob, "vaultpdf-images.pdf");
-    setStatus("status-img2pdf", `Done! Created ${img2PdfFiles.length}-page PDF (${formatBytes(blob.size)}).`);
+    setStatus("status-img2pdf", tr("m_done_created_0_page_177ea1", [img2PdfFiles.length, formatBytes(blob.size)]));
   } catch (err) {
     setStatus("status-img2pdf", err.message, true);
   }
@@ -140,7 +269,7 @@ document.getElementById("btn-img2pdf").addEventListener("click", async () => {
 let compressFile = null;
 bindDropzone("drop-compress", "input-compress", (files) => {
   compressFile = files[0] || null;
-  document.getElementById("info-compress").textContent = compressFile ? `Selected: ${compressFile.name} (${formatBytes(compressFile.size)})` : "";
+  document.getElementById("info-compress").textContent = compressFile ? tr("m_selected_0_1_6242eb", [compressFile.name, formatBytes(compressFile.size)]) : "";
   document.getElementById("btn-compress").disabled = !compressFile;
   setStatus("status-compress", "");
 });
@@ -149,16 +278,13 @@ document.getElementById("btn-compress").addEventListener("click", async () => {
     const targetKB = Number(document.getElementById("compress-kb").value) || 200;
     const fmt = document.getElementById("compress-fmt").value;
     const ext = fmt === "image/webp" ? "webp" : "jpg";
-    setStatus("status-compress", `Compressing under ${targetKB} KB locally...`);
+    setStatus("status-compress", tr("m_compressing_under_0_kb_eb05a0", [targetKB]));
     const res = await compressToTargetKB(compressFile, targetKB, fmt);
     const pct = Math.max(0, Math.round((1 - res.finalBytes / res.originalBytes) * 100));
     downloadBlob(res.blob, `vaultpdf-compressed.${ext}`);
     const summary = `${formatBytes(res.originalBytes)} → ${formatBytes(res.finalBytes)} (${pct}% smaller, ${res.width}×${res.height}px, EXIF stripped).`;
-    if (res.targetMet) {
-      setStatus("status-compress", `Done! ${summary}`);
-    } else {
-      setStatus("status-compress", `Could not reach ${targetKB} KB even at the smallest size. Saved best result: ${summary}`, true);
-    }
+    if (res.targetMet) setStatus("status-compress", tr("m_done_0_d90df1", [summary]));
+    else setStatus("status-compress", tr("m_could_not_reach_0_83a377", [targetKB, summary]), true);
   } catch (err) {
     setStatus("status-compress", err.message, true);
   }
@@ -168,7 +294,7 @@ document.getElementById("btn-compress").addEventListener("click", async () => {
 let exifFile = null;
 bindDropzone("drop-exif", "input-exif", (files) => {
   exifFile = files[0] || null;
-  document.getElementById("info-exif").textContent = exifFile ? `Selected: ${exifFile.name} (${formatBytes(exifFile.size)})` : "";
+  document.getElementById("info-exif").textContent = exifFile ? tr("m_selected_0_1_6242eb", [exifFile.name, formatBytes(exifFile.size)]) : "";
   document.getElementById("btn-exif").disabled = !exifFile;
   setStatus("status-exif", "");
 });
@@ -176,10 +302,10 @@ document.getElementById("btn-exif").addEventListener("click", async () => {
   try {
     const fmt = document.getElementById("exif-fmt").value;
     const ext = fmt === "image/png" ? "png" : fmt === "image/webp" ? "webp" : "jpg";
-    setStatus("status-exif", "Stripping EXIF/GPS & converting locally...");
+    setStatus("status-exif", tr("m_stripping_exif_gps_converting_41fae8"));
     const { blob, width, height } = await convertAndStripExif(exifFile, { format: fmt, quality: 0.92 });
     downloadBlob(blob, `vaultpdf-clean.${ext}`);
-    setStatus("status-exif", `Done! Saved clean ${ext.toUpperCase()} (${formatBytes(blob.size)}, ${width}×${height}px, zero EXIF).`);
+    setStatus("status-exif", tr("m_done_saved_clean_0_1e180f", [ext.toUpperCase(), formatBytes(blob.size), width, height]));
   } catch (err) {
     setStatus("status-exif", err.message, true);
   }
@@ -197,11 +323,11 @@ async function refreshProUi() {
     if (unlocked) {
       badge.className = "callout ok";
       badge.textContent = saved?.key
-        ? `Lifetime Pro Active (${maskLicenseKey(saved.key)}) · Works 100% offline`
-        : "Lifetime Pro Active · All features unlocked";
+        ? tr("m_lifetime_pro_active_0_5acfd0", [maskLicenseKey(saved.key)])
+        : tr("m_lifetime_pro_active_all_0af1cb");
     } else {
       badge.className = "callout warn";
-      badge.textContent = "Plan: Free Tier — Upgrade once ($5 Lifetime Pro) to unlock PDF KB, Redact & PII, Edit Text, Watermarks, Forms, and Compare.";
+      badge.textContent = tr("m_plan_free_tier_upgrade_792950");
     }
   }
   if (clearBtn) clearBtn.hidden = !(saved && saved.licensed);
@@ -215,16 +341,19 @@ async function refreshProUi() {
       if (!banner) {
         banner = document.createElement("div");
         banner.className = "pro-gate-banner";
+        const msgWrap = document.createElement("span");
+        msgWrap.className = "pro-gate-msg";
         const msg = document.createElement("span");
-        msg.textContent = "Lifetime Pro ($5 one-time) unlocks this tool 100% offline with zero subscriptions.";
+        msg.textContent = tr("m_lifetime_pro_5_one_74bb0b");
+        msgWrap.append(makeLockIcon(), msg);
         const cta = document.createElement("button");
         cta.type = "button";
         cta.className = "btn primary btn-sm";
-        cta.textContent = "Unlock Pro →";
+        cta.textContent = tr("m_unlock_pro_009c0f");
         cta.addEventListener("click", () => switchTab("settings"));
-        banner.append(msg, cta);
-        const sub = panel.querySelector(".sub");
-        if (sub) sub.after(banner); else panel.prepend(banner);
+        banner.append(msgWrap, cta);
+        const anchor = panel.querySelector(".panel-head") || panel.querySelector(".sub");
+        if (anchor) anchor.after(banner); else panel.prepend(banner);
       }
     } else if (banner) {
       banner.remove();
@@ -235,17 +364,17 @@ async function refreshProUi() {
 document.getElementById("btn-pro-check").addEventListener("click", async () => {
   try {
     const key = document.getElementById("pro-key").value;
-    setStatus("status-pro", "Validating license key…");
+    setStatus("status-pro", tr("m_validating_license_key_10d62f"));
     const res = await verifyPolarLicense(key);
     if (!res.ok) {
-      setStatus("status-pro", res.error || "Invalid license key.", true);
+      setStatus("status-pro", res.error || tr("m_invalid_license_key_44ec0a"), true);
     } else {
       await refreshProUi();
       setStatus(
         "status-pro",
         res.mode === "local_dev"
-          ? `Lifetime Pro unlocked locally (${maskLicenseKey(res.key)}). Add POLAR_ORGANIZATION_ID in proLicense.js before store launch.`
-          : `Lifetime Pro activated (${maskLicenseKey(res.key)})! Cached locally for offline use.`
+          ? tr("m_lifetime_pro_unlocked_locally_7b4c15", [maskLicenseKey(res.key)])
+          : tr("m_lifetime_pro_activated_0_9be93d", [maskLicenseKey(res.key)])
       );
     }
   } catch (err) {
@@ -256,30 +385,22 @@ document.getElementById("btn-pro-check").addEventListener("click", async () => {
 document.getElementById("btn-pro-clear")?.addEventListener("click", async () => {
   await clearSavedLicense();
   await refreshProUi();
-  setStatus("status-pro", "License deactivated on this device.");
+  setStatus("status-pro", tr("m_license_deactivated_on_this_dedc55"));
 });
 
 refreshProUi();
 
-// --- 7. REDACT & SIGN ---
+// --- 7–11. PANELS ---
 initRedactPanel({ setStatus, downloadBlob, formatBytes });
-
-// --- 8. ORGANIZE PAGES ---
 initThumbnailGrid({ setStatus, downloadBlob, formatBytes });
-
-// --- 9. PDF EXPORT & METADATA ---
 initExportPanel({ setStatus, downloadBlob, formatBytes });
-
-// --- 10. EDIT TEXT & WHITEOUT ---
 initTextEditPanel({ setStatus, downloadBlob, formatBytes });
-
-// --- 11. PDF EXACT-KB COMPRESS, WATERMARK, FORMS, COMPARE ---
 initPdfCompressPanel({ setStatus, downloadBlob, formatBytes });
 initWatermarkPanel({ setStatus, downloadBlob, formatBytes });
 initFormsPanel({ setStatus, downloadBlob, formatBytes });
 initComparePanel({ setStatus, formatBytes });
 
-// --- 12. 14-LANGUAGE I18N & LIGHT/DARK THEME ---
+// --- 12. 15-LANGUAGE I18N & LIGHT/DARK THEME ---
 const langSelects = [
   document.getElementById("lang-select"),
   document.getElementById("settings-lang-select")
@@ -309,11 +430,17 @@ if (langSelects.length) {
 
 const themeBtn = document.getElementById("btn-theme");
 if (themeBtn) {
+  const syncThemeIcon = (isLight) => {
+    themeBtn.replaceChildren(isLight ? makeMoonIcon() : makeSunIcon());
+  };
   storageGet("vaultpdf_theme", "dark").then((t) => {
-    document.body.classList.toggle("light", t === "light");
+    const isLight = t === "light";
+    document.body.classList.toggle("light", isLight);
+    syncThemeIcon(isLight);
   });
   themeBtn.addEventListener("click", () => {
     const isLight = document.body.classList.toggle("light");
+    syncThemeIcon(isLight);
     storageSet("vaultpdf_theme", isLight ? "light" : "dark");
   });
 }

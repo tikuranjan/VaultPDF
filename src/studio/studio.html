@@ -9,425 +9,518 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <img src="../../icons/icon48.png" alt="VaultPDF" />
-      <div>
-        <h1>VaultPDF Studio</h1>
-        <span class="badge-offline" data-i18n="offline">100% Offline · Zero Uploads</span>
+    <div class="topbar-start">
+      <button id="btn-sidebar-toggle" class="icon-btn" type="button" aria-label="Toggle sidebar" aria-controls="studio-sidebar" aria-expanded="true" title="Toggle sidebar" data-i18n-title="m_toggle_sidebar" data-i18n-aria-label="m_toggle_sidebar">
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <div class="brand">
+        <img src="../../icons/icon48.png" alt="VaultPDF" />
+        <div class="brand-text">
+          <h1><span data-i18n="m_vaultpdf_studio_34d01d">VaultPDF Studio</span></h1>
+          <span class="badge-offline"><span class="badge-dot" aria-hidden="true"></span><span data-i18n="m_100_offline_zero_uploads_4950a0">100% Offline · Zero Uploads</span></span>
+        </div>
       </div>
     </div>
     <div class="topbar-actions">
-      <select id="lang-select" class="input input-sm" aria-label="Language"></select>
-      <button id="btn-theme" class="btn btn-sm" type="button" title="Toggle Light/Dark theme">☀/☾</button>
+      <button class="btn btn-sm tab tab-utility" data-tab="settings" type="button" role="tab" aria-selected="false" aria-controls="panel-settings">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="utility-label" data-i18n="m_privacy_pro_1d6c3c">Privacy &amp; Pro</span><span class="pro-dot" aria-hidden="true"></span>
+      </button>
+      <select id="lang-select" class="input input-sm" aria-label="Language" data-i18n-aria-label="m_language_89b86a"></select>
+      <button id="btn-theme" class="icon-btn" type="button" title="Toggle Light/Dark theme" aria-label="Toggle Light/Dark theme" data-i18n-title="m_toggle_light_dark_theme_270dc3" data-i18n-aria-label="m_toggle_light_dark_theme_270dc3"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="merge" data-i18n="merge">Merge PDF</button>
-      <button class="tab" data-tab="split" data-i18n="split">Split PDF</button>
-      <button class="tab" data-tab="img2pdf" data-i18n="img2pdf">Images → PDF</button>
-      <button class="tab" data-tab="compress" data-i18n="compress">Image KB</button>
-      <button class="tab" data-tab="pdfcompress" data-i18n="pdfcompress">PDF KB <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="organize" data-i18n="organize">Organize</button>
-      <button class="tab" data-tab="redact" data-i18n="redact">Redact &amp; Sign <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="edittext" data-i18n="edittext">Edit Text <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="watermark" data-i18n="watermark">Watermark <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="forms" data-i18n="forms">Forms <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="compare" data-i18n="compare">Compare <span class="pro-pill">PRO</span></button>
-      <button class="tab" data-tab="export" data-i18n="export">Export &amp; Meta</button>
-      <button class="tab" data-tab="exif" data-i18n="exif">EXIF Strip</button>
-      <button class="tab" data-tab="settings" data-i18n="settings">Privacy &amp; Pro</button>
-    </nav>
   </header>
 
-  <main class="wrap">
-    <!-- TAB 1: MERGE PDF -->
-    <section class="panel active" id="panel-merge">
-      <h2>Merge Multiple PDFs Offline</h2>
-      <p class="sub">Combine PDFs in your browser. Files never leave your device.</p>
-      <div id="pdflib-banner-merge" class="callout warn" hidden>
-        <strong>One-time library setup needed for Merge/Split:</strong> The bundled <code>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.
-      </div>
-      <label class="dropzone" id="drop-merge">
-        <input type="file" id="input-merge" accept="application/pdf" multiple hidden />
-        <strong>Drop PDF files here</strong>
-        <span>or click to browse (2 or more PDFs)</span>
-      </label>
-      <ul class="file-list" id="list-merge"></ul>
-      <div class="controls">
-        <label class="chk"><input type="checkbox" id="merge-strip-meta" checked /> Strip PDF author/title metadata</label>
-        <button class="btn primary" id="btn-merge" disabled>Merge &amp; Download PDF</button>
-      </div>
-      <div class="status" id="status-merge"></div>
-    </section>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- TAB 2: SPLIT PDF -->
-    <section class="panel" id="panel-split">
-      <h2>Split / Extract PDF Pages</h2>
-      <p class="sub">Extract specific pages or ranges (e.g., <code>1-3, 5, 8-10</code>) locally.</p>
-      <div id="pdflib-banner-split" class="callout warn" hidden>
-        <strong>One-time library setup needed for Merge/Split:</strong> The bundled <code>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.
-      </div>
-      <label class="dropzone" id="drop-split">
-        <input type="file" id="input-split" accept="application/pdf" hidden />
-        <strong>Drop a PDF file here</strong>
-        <span>or click to choose one PDF</span>
-      </label>
-      <div class="file-info" id="info-split"></div>
-      <div class="controls">
-        <input type="text" id="split-range" class="input" placeholder="Pages to extract (e.g. 1-3, 5)" value="1-2" />
-        <button class="btn primary" id="btn-split" disabled>Extract &amp; Download PDF</button>
-      </div>
-      <div class="status" id="status-split"></div>
-    </section>
-
-    <!-- TAB 3: IMAGES -> PDF -->
-    <section class="panel" id="panel-img2pdf">
-      <h2>Images → PDF (Zero-Dependency)</h2>
-      <p class="sub">Convert JPG, PNG, or WebP images into a clean, EXIF-free PDF 100% offline.</p>
-      <label class="dropzone" id="drop-img2pdf">
-        <input type="file" id="input-img2pdf" accept="image/*" multiple hidden />
-        <strong>Drop images here</strong>
-        <span>PNG, JPG, or WebP · Drag or browse multiple files</span>
-      </label>
-      <ul class="file-list" id="list-img2pdf"></ul>
-      <div class="controls">
-        <select id="img2pdf-size" class="input">
-          <option value="a4">A4 Page (Fit with margins)</option>
-          <option value="fit">Original Image Size</option>
-        </select>
-        <button class="btn primary" id="btn-img2pdf" disabled>Build &amp; Download PDF</button>
-      </div>
-      <div class="status" id="status-img2pdf"></div>
-    </section>
-
-    <!-- TAB 4: EXACT-KB COMPRESS -->
-    <section class="panel" id="panel-compress">
-      <h2>Exact Target-KB Image Compressor</h2>
-      <p class="sub">Shrink photos, IDs, or documents under exact portal limits (e.g. 50 KB, 200 KB) with 6-step binary search.</p>
-      <label class="dropzone" id="drop-compress">
-        <input type="file" id="input-compress" accept="image/*" hidden />
-        <strong>Drop an image here</strong>
-        <span>JPG, PNG, or WebP · Strips EXIF/GPS automatically</span>
-      </label>
-      <div class="file-info" id="info-compress"></div>
-      <div class="controls">
-        <label class="inline-field">
-          <span>Target Max Size (KB):</span>
-          <input type="number" id="compress-kb" class="input" value="200" min="15" max="10000" />
-        </label>
-        <select id="compress-fmt" class="input">
-          <option value="image/jpeg">JPEG (.jpg)</option>
-          <option value="image/webp">WebP (.webp)</option>
-        </select>
-        <button class="btn primary" id="btn-compress" disabled>Compress &amp; Download</button>
-      </div>
-      <div class="status" id="status-compress"></div>
-    </section>
-
-    <!-- TAB 4b: ORGANIZE PAGES -->
-    <section class="panel" id="panel-organize">
-      <h2>Organize Pages</h2>
-      <p class="sub">Drag pages to reorder, rotate, or delete. Thumbnails load as you scroll. Export builds one new PDF.</p>
-      <label class="dropzone" id="drop-organize">
-        <input type="file" id="input-organize" accept="application/pdf" hidden />
-        <strong>Drop a PDF here</strong>
-        <span>Thumbnails render only for pages you can see</span>
-      </label>
-      <div class="file-info" id="info-organize"></div>
-      <div class="controls">
-        <span id="organize-count" class="file-info"></span>
-        <button class="btn" id="organize-reset" disabled>Reset order</button>
-        <button class="btn primary" id="btn-organize-export" disabled>Export organized PDF</button>
-      </div>
-      <div class="organize-scroll">
-        <div id="organize-grid" class="organize-grid"></div>
-      </div>
-      <div class="status" id="status-organize"></div>
-    </section>
-
-    <!-- TAB 4c: PDF EXPORT & METADATA -->
-    <section class="panel" id="panel-export">
-      <h2>PDF → Images &amp; Metadata Stripper</h2>
-      <p class="sub">Render pages to PNG or JPG in one ZIP, or strip the author, title, dates and XMP from a PDF. All local.</p>
-      <label class="dropzone" id="drop-export">
-        <input type="file" id="input-export" accept="application/pdf" hidden />
-        <strong>Drop a PDF here</strong>
-        <span>Encrypted PDFs must be unlocked first</span>
-      </label>
-      <div class="file-info" id="info-export"></div>
-      <div class="controls">
-        <select id="export-format" class="input">
-          <option value="png">PNG</option>
-          <option value="jpg">JPG</option>
-        </select>
-        <select id="export-dpi" class="input">
-          <option value="72">72 DPI (screen)</option>
-          <option value="150" selected>150 DPI (ebook)</option>
-          <option value="300">300 DPI (print)</option>
-        </select>
-        <input type="text" id="export-pages" class="input" placeholder="Pages, e.g. 1-3, 5 (blank = all)" />
-        <button class="btn primary" id="btn-export-images" disabled>Export images (ZIP)</button>
-      </div>
-      <div class="controls">
-        <button class="btn" id="btn-strip-meta" disabled>Strip metadata &amp; Download</button>
-      </div>
-      <div class="status" id="status-export"></div>
-    </section>
-
-    <!-- TAB 5: REDACT & SIGN -->
-    <section class="panel" id="panel-redact">
-      <h2>Permanent Redaction &amp; Signatures</h2>
-      <p class="sub">Black boxes are burned into the page. The text under them is removed, not just covered. Everything runs locally.</p>
-      <label class="dropzone" id="drop-redact">
-        <input type="file" id="input-redact" accept="application/pdf" hidden />
-        <strong>Drop a PDF here</strong>
-        <span>Passwords must be removed before redacting</span>
-      </label>
-      <div class="file-info" id="info-redact"></div>
-
-      <div id="redact-viewer" hidden>
-        <div class="controls">
-          <button class="btn" id="mode-redact">Redact (draw boxes)</button>
-          <button class="btn" id="mode-sign">Sign (place stamp)</button>
-          <button class="btn" id="redact-prev">Prev</button>
-          <span id="redact-page-label" class="file-info"></span>
-          <button class="btn" id="redact-next">Next</button>
-          <button class="btn" id="redact-clear-page">Clear page</button>
-          <button class="btn" id="redact-delete">Delete selected box</button>
-          <button class="btn" id="redact-undo">Undo</button>
-          <button class="btn primary" id="redact-auto-pii">Auto-Detect PII</button>
+    <aside class="sidebar" id="studio-sidebar" aria-label="Tools">
+      <nav class="tabs sidebar-nav" role="tablist" aria-orientation="vertical">
+        <div class="nav-group">
+          <div class="nav-group-title" data-i18n="m_group_core_pdf">Core PDF</div>
+          <button class="nav-item tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-merge" data-tab="merge" title="Merge PDF" data-i18n-title="m_merge_pdf_87d953"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span class="nav-label" data-i18n="m_merge_pdf_87d953">Merge PDF</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-split" data-tab="split" title="Split PDF" data-i18n-title="m_split_pdf_9c654c"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg><span class="nav-label" data-i18n="m_split_pdf_9c654c">Split PDF</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-organize" data-tab="organize" title="Organize" data-i18n-title="m_organize_9207b3"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span class="nav-label" data-i18n="m_organize_9207b3">Organize</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-edittext" data-tab="edittext" title="Edit Text" data-i18n-title="m_edit_text_f5f4f6"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg><span class="nav-label" data-i18n="m_edit_text_f5f4f6">Edit Text</span></button>
         </div>
-        <div class="redact-stage" id="redact-stage">
-          <div class="redact-page">
-            <canvas id="redact-canvas"></canvas>
-            <div id="redact-overlay" class="redact-overlay" data-mode="redact"></div>
+
+        <div class="nav-group">
+          <div class="nav-group-title" data-i18n="m_group_convert_compress">Convert &amp; Compress</div>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-img2pdf" data-tab="img2pdf" title="Images → PDF" data-i18n-title="m_images_pdf_57af16"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span class="nav-label" data-i18n="m_images_pdf_57af16">Images → PDF</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-compress" data-tab="compress" title="Image KB" data-i18n-title="m_image_kb_a8bd2f"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span class="nav-label" data-i18n="m_image_kb_a8bd2f">Image KB</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-pdfcompress" data-tab="pdfcompress" title="PDF KB" data-i18n-title="m_pdf_kb_e61c90"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9.5 15.5 12 18l2.5-2.5"/></svg><span class="nav-label" data-i18n="m_pdf_kb_e61c90">PDF KB</span> <span class="pro-pill"><span data-i18n="m_pro_f3b218">PRO</span></span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-export" data-tab="export" title="Export &amp; Meta" data-i18n-title="m_export_meta_977643"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-label" data-i18n="m_export_meta_977643">Export &amp; Meta</span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-exif" data-tab="exif" title="EXIF Strip" data-i18n-title="m_exif_strip_786526"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg><span class="nav-label" data-i18n="m_exif_strip_786526">EXIF Strip</span></button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title" data-i18n="m_group_security_pro">Security &amp; Pro</div>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-redact" data-tab="redact" title="Redact &amp; Sign" data-i18n-title="m_redact_sign_aa7529"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><line x1="8" y1="16" x2="16" y2="16"/></svg><span class="nav-label" data-i18n="m_redact_sign_aa7529">Redact &amp; Sign</span> <span class="pro-pill"><span data-i18n="m_pro_f3b218">PRO</span></span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-watermark" data-tab="watermark" title="Watermark" data-i18n-title="m_watermark_d67f8b"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg><span class="nav-label" data-i18n="m_watermark_d67f8b">Watermark</span> <span class="pro-pill"><span data-i18n="m_pro_f3b218">PRO</span></span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-forms" data-tab="forms" title="Forms" data-i18n-title="m_forms_4bec95"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="nav-label" data-i18n="m_forms_4bec95">Forms</span> <span class="pro-pill"><span data-i18n="m_pro_f3b218">PRO</span></span></button>
+          <button class="nav-item tab" type="button" role="tab" aria-selected="false" aria-controls="panel-compare" data-tab="compare" title="Compare" data-i18n-title="m_compare_8d105c"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/></svg><span class="nav-label" data-i18n="m_compare_8d105c">Compare</span> <span class="pro-pill"><span data-i18n="m_pro_f3b218">PRO</span></span></button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-pro-card" type="button" data-goto-tab="settings">
+          <span class="sidebar-pro-head"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><strong data-i18n="m_sidebar_pro_title">Lifetime Pro · $5</strong></span>
+          <span class="sidebar-pro-sub" data-i18n="m_sidebar_pro_sub">Unlock 5 Pro tools once.</span>
+        </button>
+        <div class="sidebar-pro-active">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span data-i18n="m_pro_active_short">Pro Active</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="wrap">
+        <!-- TAB 1: MERGE PDF -->
+        <section class="panel active" id="panel-merge" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_merge_multiple_pdfs_offline_a62e11">Merge Multiple PDFs Offline</span></h2>
+            <p class="sub"><span data-i18n="m_combine_pdfs_in_your_b7f764">Combine PDFs in your browser. Files never leave your device.</span></p>
           </div>
-        </div>
-        <div class="callout warn" id="redact-warn">Drag over text to draw a box. Click a box to select it, then Delete. Ctrl+Z undoes. Rasterized pages become images, so text search and copy will not work on them.</div>
-      </div>
-
-      <div class="card-box">
-        <h3>Signature</h3>
-        <p class="sub">Draw one, type one, or upload a PNG or JPG. Then switch to Sign mode and click the page.</p>
-        <canvas id="sig-pad" class="sig-pad" width="500" height="180"></canvas>
-        <div class="controls">
-          <button class="btn" id="sig-clear">Clear drawing</button>
-          <input type="text" id="sig-text" class="input" placeholder="…or type your name" />
-          <input type="file" id="sig-file" accept="image/png,image/jpeg" class="input" />
-          <button class="btn primary" id="sig-use">Use signature</button>
-          <img id="sig-preview" class="sig-preview" alt="Signature preview" hidden />
-        </div>
-      </div>
-
-      <div class="controls">
-        <span id="redact-summary" class="file-info"></span>
-        <button class="btn primary" id="btn-redact-export" disabled>Redact &amp; Download</button>
-      </div>
-      <div class="status" id="status-redact"></div>
-    </section>
-
-    <!-- TAB 5b: EDIT TEXT & WHITEOUT -->
-    <section class="panel" id="panel-edittext">
-      <h2>Edit Text &amp; Whiteout</h2>
-      <p class="sub">Cover existing text with Whiteout or click anywhere to add/replace vector text 100% offline.</p>
-      <label class="dropzone" id="drop-edittext">
-        <input type="file" id="input-edittext" accept="application/pdf" hidden />
-        <strong>Drop a PDF here</strong>
-        <span>Click to place text, drag text to reposition, or use Whiteout to erase</span>
-      </label>
-      <div class="file-info" id="info-edittext"></div>
-
-      <div id="edittext-viewer" hidden>
-        <div class="controls">
-          <button class="btn" id="mode-edit-text">Add Text (click page)</button>
-          <button class="btn" id="mode-edit-whiteout">Whiteout (drag box)</button>
-          <button class="btn" id="edittext-prev">Prev</button>
-          <span id="edittext-page-label" class="file-info"></span>
-          <button class="btn" id="edittext-next">Next</button>
-          <button class="btn" id="edittext-delete">Delete selected</button>
-          <button class="btn" id="edittext-clear-page">Clear page</button>
-          <button class="btn" id="edittext-undo">Undo</button>
-        </div>
-        <div class="controls">
-          <input type="text" id="edittext-value" class="input" placeholder="Type text to place or edit selected…" style="min-width:220px;flex:1" />
-          <select id="edittext-font" class="input">
-            <option value="helvetica">Helvetica</option>
-            <option value="helvetica-bold">Helvetica Bold</option>
-            <option value="times">Times Roman</option>
-            <option value="courier">Courier</option>
-          </select>
-          <input type="number" id="edittext-size" class="input" value="14" min="6" max="144" style="width:76px" title="Font size (pt)" />
-          <input type="color" id="edittext-color" class="input" value="#0f172a" style="width:46px;padding:4px" title="Text color" />
-          <label class="chk"><input type="checkbox" id="edittext-bg" checked /> Whiteout behind text</label>
-        </div>
-        <div class="redact-stage" id="edittext-stage">
-          <div class="redact-page">
-            <canvas id="edittext-canvas"></canvas>
-            <div id="edittext-overlay" class="redact-overlay" data-mode="text"></div>
+          <div id="pdflib-banner-merge" class="callout warn" hidden><strong><span data-i18n="m_one_time_library_setup_7b7329">One-time library setup needed for Merge/Split:</span></strong> <span data-i18n-tpl="m_the_bundled_0_is_633358">The bundled <code data-slot>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.</span></div>
+          <label class="dropzone" id="drop-merge" tabindex="0">
+            <input type="file" id="input-merge" accept="application/pdf" multiple hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_pdf_files_here_770c39">Drop PDF files here</span></strong>
+            <span><span data-i18n="m_or_click_to_browse_35f63d">or click to browse (2 or more PDFs)</span></span>
+          </label>
+          <ul class="file-list" id="list-merge"></ul>
+          <div class="controls action-bar">
+            <label class="chk"><input type="checkbox" id="merge-strip-meta" checked /> <span data-i18n="m_strip_pdf_author_title_c5f3b6">Strip PDF author/title metadata</span></label>
+            <button class="btn primary cta-end" id="btn-merge" disabled><span data-i18n="m_merge_download_pdf_9df92f">Merge &amp; Download PDF</span></button>
           </div>
-        </div>
-      </div>
+          <div class="status" id="status-merge"></div>
+        </section>
 
-      <div class="controls">
-        <span id="edittext-summary" class="file-info"></span>
-        <button class="btn primary" id="btn-edittext-export" disabled>Save Edited PDF</button>
-      </div>
-      <div class="status" id="status-edittext"></div>
-    </section>
+        <!-- TAB 2: SPLIT PDF -->
+        <section class="panel" id="panel-split" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_split_extract_pdf_pages_c3d0a5">Split / Extract PDF Pages</span></h2>
+            <p class="sub"><span data-i18n-tpl="m_extract_specific_pages_or_cd26cb">Extract specific pages or ranges (e.g., <code data-slot>1-3, 5, 8-10</code>) locally.</span></p>
+          </div>
+          <div id="pdflib-banner-split" class="callout warn" hidden><strong><span data-i18n="m_one_time_library_setup_7b7329">One-time library setup needed for Merge/Split:</span></strong> <span data-i18n-tpl="m_the_bundled_0_is_633358">The bundled <code data-slot>lib/pdf-lib.min.js</code> is missing. Re-download the full VaultPDF folder, then reload the extension.</span></div>
+          <label class="dropzone" id="drop-split" tabindex="0">
+            <input type="file" id="input-split" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_file_cebc8e">Drop a PDF file here</span></strong>
+            <span><span data-i18n="m_or_click_to_choose_464dcc">or click to choose one PDF</span></span>
+          </label>
+          <div class="file-info" id="info-split"></div>
+          <div class="controls action-bar">
+            <input type="text" id="split-range" class="input" placeholder="Pages to extract (e.g. 1-3, 5)" data-i18n-placeholder="m_pages_to_extract_e_05f260" value="1-2" style="min-width:210px" />
+            <button class="btn primary cta-end" id="btn-split" disabled><span data-i18n="m_extract_download_pdf_e2479a">Extract &amp; Download PDF</span></button>
+          </div>
+          <div class="status" id="status-split"></div>
+        </section>
 
-    <!-- TAB 6: EXIF STRIP & FORMAT CONVERT -->
-    <section class="panel" id="panel-exif">
-      <h2>Strip EXIF/GPS Metadata &amp; Convert Format</h2>
-      <p class="sub">Re-encodes your image through local Canvas to remove GPS coordinates, camera model, and timestamps.</p>
-      <label class="dropzone" id="drop-exif">
-        <input type="file" id="input-exif" accept="image/*" hidden />
-        <strong>Drop an image here</strong>
-        <span>Convert between PNG, JPG, and WebP with zero metadata</span>
-      </label>
-      <div class="file-info" id="info-exif"></div>
-      <div class="controls">
-        <select id="exif-fmt" class="input">
-          <option value="image/png">PNG (.png)</option>
-          <option value="image/jpeg">JPEG (.jpg)</option>
-          <option value="image/webp">WebP (.webp)</option>
-        </select>
-        <button class="btn primary" id="btn-exif" disabled>Strip EXIF &amp; Download</button>
-      </div>
-      <div class="status" id="status-exif"></div>
-    </section>
+        <!-- TAB 3: IMAGES -> PDF -->
+        <section class="panel" id="panel-img2pdf" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_images_pdf_zero_dependency_4db90a">Images → PDF (Zero-Dependency)</span></h2>
+            <p class="sub"><span data-i18n="m_convert_jpg_png_or_7bc687">Convert JPG, PNG, or WebP images into a clean, EXIF-free PDF 100% offline.</span></p>
+          </div>
+          <label class="dropzone" id="drop-img2pdf" tabindex="0">
+            <input type="file" id="input-img2pdf" accept="image/*" multiple hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_images_here_ced78e">Drop images here</span></strong>
+            <span><span data-i18n="m_png_jpg_or_webp_aee0e2">PNG, JPG, or WebP · Drag or browse multiple files</span></span>
+          </label>
+          <ul class="file-list" id="list-img2pdf"></ul>
+          <div class="controls action-bar">
+            <select id="img2pdf-size" class="input">
+              <option value="a4" data-i18n="m_a4_page_fit_with_36f151">A4 Page (Fit with margins)</option>
+              <option value="fit" data-i18n="m_original_image_size_d82efd">Original Image Size</option>
+            </select>
+            <button class="btn primary cta-end" id="btn-img2pdf" disabled><span data-i18n="m_build_download_pdf_0e0d51">Build &amp; Download PDF</span></button>
+          </div>
+          <div class="status" id="status-img2pdf"></div>
+        </section>
 
-    <!-- TAB: PDF EXACT-KB COMPRESS -->
-    <section class="panel" id="panel-pdfcompress">
-      <h2>Exact Target-KB &amp; Preset PDF Compressor</h2>
-      <p class="sub">Shrink scanned resumes, bank statements, or forms under exact portal KB limits (e.g. 200 KB) 100% offline.</p>
-      <label class="dropzone" id="drop-pdfcompress">
-        <input type="file" id="input-pdfcompress" accept="application/pdf" hidden />
-        <strong>Drop a PDF file here</strong>
-        <span>Adaptive DPI + binary-search compression · Zero uploads</span>
-      </label>
-      <div class="file-info" id="info-pdfcompress"></div>
-      <div class="controls">
-        <select id="pdfcompress-mode" class="input">
-          <option value="exact">Exact Target KB</option>
-          <option value="screen">Screen Preset (100 DPI)</option>
-          <option value="ebook">Ebook Preset (150 DPI)</option>
-          <option value="print">Print Preset (220 DPI)</option>
-        </select>
-        <label class="inline-field" id="pdfcompress-kb-wrap">
-          <span>Target Max (KB):</span>
-          <input type="number" id="pdfcompress-kb" class="input" value="200" min="30" max="20000" />
-        </label>
-        <button class="btn primary" id="btn-pdfcompress" disabled>Compress &amp; Download PDF</button>
-      </div>
-      <div class="status" id="status-pdfcompress"></div>
-    </section>
+        <!-- TAB 4: EXACT-KB COMPRESS -->
+        <section class="panel" id="panel-compress" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_exact_target_kb_image_be564f">Exact Target-KB Image Compressor</span></h2>
+            <p class="sub"><span data-i18n="m_shrink_photos_ids_or_5e71ab">Shrink photos, IDs, or documents under exact portal limits (e.g. 50 KB, 200 KB) with 6-step binary search.</span></p>
+          </div>
+          <label class="dropzone" id="drop-compress" tabindex="0">
+            <input type="file" id="input-compress" accept="image/*" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_an_image_here_ac1b55">Drop an image here</span></strong>
+            <span><span data-i18n="m_jpg_png_or_webp_580f1e">JPG, PNG, or WebP · Strips EXIF/GPS automatically</span></span>
+          </label>
+          <div class="file-info" id="info-compress"></div>
+          <div class="controls action-bar">
+            <label class="inline-field">
+              <span><span data-i18n="m_target_max_size_kb_ed709e">Target Max Size (KB):</span></span>
+              <input type="number" id="compress-kb" class="input" value="200" min="15" max="10000" style="width:92px" />
+            </label>
+            <select id="compress-fmt" class="input">
+              <option value="image/jpeg" data-i18n="m_jpeg_jpg_76c345">JPEG (.jpg)</option>
+              <option value="image/webp" data-i18n="m_webp_webp_12cdb1">WebP (.webp)</option>
+            </select>
+            <button class="btn primary cta-end" id="btn-compress" disabled><span data-i18n="m_compress_download_09e29b">Compress &amp; Download</span></button>
+          </div>
+          <div class="status" id="status-compress"></div>
+        </section>
 
-    <!-- TAB: WATERMARK & PAGE NUMBERS -->
-    <section class="panel" id="panel-watermark">
-      <h2>KYC Watermarks &amp; Page / Bates Numbers</h2>
-      <p class="sub">Stamp diagonal purpose watermarks (e.g. "FOR KYC ONLY") and page or Bates numbers locally.</p>
-      <label class="dropzone" id="drop-watermark">
-        <input type="file" id="input-watermark" accept="application/pdf" hidden />
-        <strong>Drop a PDF file here</strong>
-        <span>Vector stamp applied to every page offline</span>
-      </label>
-      <div class="file-info" id="info-watermark"></div>
-      <div class="controls">
-        <input type="text" id="wm-text" class="input" placeholder="Watermark text (e.g. FOR KYC VERIFICATION ONLY)" value="FOR KYC VERIFICATION ONLY" style="flex:1;min-width:220px" />
-        <label class="inline-field"><span>Opacity %:</span><input type="number" id="wm-opacity" class="input" value="22" min="5" max="100" style="width:68px" /></label>
-        <label class="inline-field"><span>Size:</span><input type="number" id="wm-size" class="input" value="36" min="10" max="120" style="width:68px" /></label>
-        <label class="inline-field"><span>Angle:</span><input type="number" id="wm-angle" class="input" value="45" min="-90" max="90" style="width:68px" /></label>
-        <input type="color" id="wm-color" class="input" value="#dc2626" style="width:44px;padding:4px" />
-      </div>
-      <div class="controls">
-        <label class="chk"><input type="checkbox" id="wm-add-nums" /> Add Page / Bates Numbers</label>
-        <select id="wm-num-pos" class="input">
-          <option value="bottom-center">Bottom Center</option>
-          <option value="bottom-right">Bottom Right</option>
-          <option value="top-right">Top Right</option>
-        </select>
-        <input type="text" id="wm-bates" class="input" placeholder="Bates prefix (optional, e.g. DOC-)" style="width:210px" />
-        <input type="number" id="wm-start" class="input" value="1" min="1" style="width:70px" title="Start number" />
-      </div>
-      <div class="controls">
-        <button class="btn" id="btn-wm-save-preset" type="button">Save Preset</button>
-        <button class="btn primary" id="btn-watermark" disabled>Apply &amp; Download PDF</button>
-      </div>
-      <div class="status" id="status-watermark"></div>
-    </section>
+        <!-- TAB 4b: ORGANIZE PAGES -->
+        <section class="panel panel-wide" id="panel-organize" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_organize_pages_112b48">Organize Pages</span></h2>
+            <p class="sub"><span data-i18n="m_drag_pages_to_reorder_f6522b">Drag pages to reorder, rotate, or delete. Thumbnails load as you scroll. Export builds one new PDF.</span></p>
+          </div>
+          <label class="dropzone" id="drop-organize" tabindex="0">
+            <input type="file" id="input-organize" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_here_1b7490">Drop a PDF here</span></strong>
+            <span><span data-i18n="m_thumbnails_render_only_for_032351">Thumbnails render only for pages you can see</span></span>
+          </label>
+          <div class="file-info" id="info-organize"></div>
+          <div class="organize-scroll" hidden>
+            <div id="organize-grid" class="organize-grid"></div>
+          </div>
+          <div class="controls action-bar">
+            <span id="organize-count" class="file-info inline-count"></span>
+            <div class="action-group cta-end">
+              <button class="btn" id="organize-reset" disabled><span data-i18n="m_reset_order_b74221">Reset order</span></button>
+              <button class="btn primary" id="btn-organize-export" disabled><span data-i18n="m_export_organized_pdf_a592c4">Export organized PDF</span></button>
+            </div>
+          </div>
+          <div class="status" id="status-organize"></div>
+        </section>
 
-    <!-- TAB: FILL ACROFORMS -->
-    <section class="panel" id="panel-forms">
-      <h2>Fill &amp; Flatten PDF Forms</h2>
-      <p class="sub">Detect interactive AcroForm fields, fill them offline, and optionally flatten them into permanent text.</p>
-      <label class="dropzone" id="drop-forms">
-        <input type="file" id="input-forms" accept="application/pdf" hidden />
-        <strong>Drop a fillable PDF form here</strong>
-        <span>Supports text fields, checkboxes, dropdowns, and radio buttons</span>
-      </label>
-      <div class="file-info" id="info-forms"></div>
-      <div id="forms-fields" class="forms-fields"></div>
-      <div class="controls">
-        <label class="chk"><input type="checkbox" id="forms-flatten" /> Flatten form (make non-editable)</label>
-        <button class="btn primary" id="btn-forms-save" disabled>Save Filled PDF</button>
-      </div>
-      <div class="status" id="status-forms"></div>
-    </section>
+        <!-- TAB 4c: PDF EXPORT & METADATA -->
+        <section class="panel" id="panel-export" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_pdf_images_metadata_stripper_eae022">PDF → Images &amp; Metadata Stripper</span></h2>
+            <p class="sub"><span data-i18n="m_render_pages_to_png_6edc8a">Render pages to PNG or JPG in one ZIP, or strip the author, title, dates and XMP from a PDF. All local.</span></p>
+          </div>
+          <label class="dropzone" id="drop-export" tabindex="0">
+            <input type="file" id="input-export" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_here_1b7490">Drop a PDF here</span></strong>
+            <span><span data-i18n="m_encrypted_pdfs_must_be_eebf3e">Encrypted PDFs must be unlocked first</span></span>
+          </label>
+          <div class="file-info" id="info-export"></div>
+          <div class="controls">
+            <select id="export-format" class="input">
+              <option value="png" data-i18n="m_png_70fe60">PNG</option>
+              <option value="jpg" data-i18n="m_jpg_45c9d1">JPG</option>
+            </select>
+            <select id="export-dpi" class="input">
+              <option value="72" data-i18n="m_72_dpi_screen_24b74f">72 DPI (screen)</option>
+              <option value="150" selected data-i18n="m_150_dpi_ebook_865c72">150 DPI (ebook)</option>
+              <option value="300" data-i18n="m_300_dpi_print_cbdc1d">300 DPI (print)</option>
+            </select>
+            <input type="text" id="export-pages" class="input" placeholder="Pages, e.g. 1-3, 5 (blank = all)" data-i18n-placeholder="m_pages_e_g_1_305443" style="flex:1;min-width:220px" />
+          </div>
+          <div class="controls action-bar">
+            <button class="btn" id="btn-strip-meta" disabled><span data-i18n="m_strip_metadata_download_647b90">Strip metadata &amp; Download</span></button>
+            <button class="btn primary cta-end" id="btn-export-images" disabled><span data-i18n="m_export_images_zip_6166d8">Export images (ZIP)</span></button>
+          </div>
+          <div class="status" id="status-export"></div>
+        </section>
 
-    <!-- TAB: COMPARE PDFS -->
-    <section class="panel" id="panel-compare">
-      <h2>Visual PDF Comparison (Diff)</h2>
-      <p class="sub">Compare two PDF versions side-by-side offline. Green = added in B, Red = removed from A.</p>
-      <div class="controls">
-        <label class="btn">Choose PDF A <input type="file" id="input-compare-a" accept="application/pdf" hidden /></label>
-        <span id="info-compare-a" class="file-info"></span>
-        <label class="btn">Choose PDF B <input type="file" id="input-compare-b" accept="application/pdf" hidden /></label>
-        <span id="info-compare-b" class="file-info"></span>
-        <button class="btn primary" id="btn-compare-run" disabled>Compare PDFs</button>
-      </div>
-      <div id="compare-viewer" hidden>
-        <div class="controls">
-          <button class="btn" id="compare-prev">Prev</button>
-          <span id="compare-page-label" class="file-info"></span>
-          <button class="btn" id="compare-next">Next</button>
-        </div>
-        <div class="compare-grid">
-          <div><h4>PDF A</h4><canvas id="compare-canvas-a"></canvas></div>
-          <div><h4>PDF B</h4><canvas id="compare-canvas-b"></canvas></div>
-          <div><h4>Visual Diff</h4><canvas id="compare-canvas-diff"></canvas></div>
-        </div>
-      </div>
-      <div class="status" id="status-compare"></div>
-    </section>
+        <!-- TAB 5: REDACT & SIGN -->
+        <section class="panel panel-wide" id="panel-redact" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_permanent_redaction_signatures_5c8476">Permanent Redaction &amp; Signatures</span></h2>
+            <p class="sub"><span data-i18n="m_black_boxes_are_burned_b9f307">Black boxes are burned into the page. The text under them is removed, not just covered. Everything runs locally.</span></p>
+          </div>
+          <label class="dropzone" id="drop-redact" tabindex="0">
+            <input type="file" id="input-redact" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_here_1b7490">Drop a PDF here</span></strong>
+            <span><span data-i18n="m_passwords_must_be_removed_ee7c31">Passwords must be removed before redacting</span></span>
+          </label>
+          <div class="file-info" id="info-redact"></div>
 
-    <!-- TAB 7: PRIVACY & PRO -->
-    <section class="panel" id="panel-settings">
-      <h2>Privacy-First Architecture &amp; Polar.sh Pro</h2>
-      <div class="callout ok">
-        <strong>Zero Network Mode Active:</strong> All PDF and image operations run strictly inside Chrome memory. Nothing is ever uploaded.
-      </div>
-      <div class="card-box">
-        <h3>Language</h3>
-        <p class="sub">Choose your preferred interface language (14 languages supported, saved locally).</p>
-        <div class="controls">
-          <select id="settings-lang-select" class="input" aria-label="Interface Language"></select>
-        </div>
-      </div>
-      <div class="card-box">
-        <h3>VaultPDF Lifetime Pro ($5 One-Time via Polar.sh)</h3>
-        <p class="sub">Free Forever: Merge, Split, Organize, Images → PDF, Image KB Compress, PDF → Images, and EXIF Strip. Lifetime Pro unlocks Exact-KB PDF Compress, Permanent Redaction &amp; Smart PII, Edit Text, KYC Watermarks, AcroForm Filler, and Visual PDF Diff.</p>
-        <div id="pro-badge-status" class="callout warn">Plan: Free Tier (Pro features locked)</div>
-        <div class="controls">
-          <input type="text" id="pro-key" class="input" placeholder="POLAR-XXXX-XXXX-XXXX" style="min-width:240px" />
-          <button class="btn primary" id="btn-pro-check">Activate License</button>
-          <button class="btn" id="btn-pro-clear" hidden>Deactivate</button>
-          <a class="btn" id="btn-pro-buy" href="https://tablelifter.in/vaultpdf#pricing" target="_blank" rel="noopener noreferrer">Get Lifetime Pro ($5) →</a>
-        </div>
-        <div class="status" id="status-pro"></div>
-      </div>
-    </section>
-  </main>
+          <div id="redact-viewer" hidden>
+            <div class="controls canvas-toolbar">
+              <button class="btn btn-sm" id="mode-redact"><span data-i18n="m_redact_draw_boxes_d5cd15">Redact (draw boxes)</span></button>
+              <button class="btn btn-sm" id="mode-sign"><span data-i18n="m_sign_place_stamp_4f5f20">Sign (place stamp)</span></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button class="btn btn-sm" id="redact-prev"><span data-i18n="m_prev_e96fea">Prev</span></button>
+              <span id="redact-page-label" class="file-info inline-count"></span>
+              <button class="btn btn-sm" id="redact-next"><span data-i18n="m_next_bc9819">Next</span></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button class="btn btn-sm" id="redact-clear-page"><span data-i18n="m_clear_page_e5455e">Clear page</span></button>
+              <button class="btn btn-sm" id="redact-delete"><span data-i18n="m_delete_selected_box_80a010">Delete selected box</span></button>
+              <button class="btn btn-sm" id="redact-undo"><span data-i18n="m_undo_39fc72">Undo</span></button>
+              <button class="btn primary btn-sm cta-end" id="redact-auto-pii"><span data-i18n="m_auto_detect_pii_28e26f">Auto-Detect PII</span></button>
+            </div>
+            <div class="redact-stage" id="redact-stage">
+              <div class="redact-page">
+                <canvas id="redact-canvas"></canvas>
+                <div id="redact-overlay" class="redact-overlay" data-mode="redact"></div>
+              </div>
+            </div>
+            <div class="callout warn" id="redact-warn"><span data-i18n="m_drag_over_text_to_e0b8cb">Drag over text to draw a box. Click a box to select it, then Delete. Ctrl+Z undoes. Rasterized pages become images, so text search and copy will not work on them.</span></div>
+          </div>
 
-  <!-- Optional local pdf-lib (loaded if present in lib/pdf-lib.min.js) -->
+          <div class="card-box">
+            <h3><span data-i18n="m_signature_2f32be">Signature</span></h3>
+            <p class="sub"><span data-i18n="m_draw_one_type_one_5eba82">Draw one, type one, or upload a PNG or JPG. Then switch to Sign mode and click the page.</span></p>
+            <canvas id="sig-pad" class="sig-pad" width="500" height="180"></canvas>
+            <div class="controls">
+              <button class="btn" id="sig-clear"><span data-i18n="m_clear_drawing_4454a4">Clear drawing</span></button>
+              <input type="text" id="sig-text" class="input" placeholder="…or type your name" data-i18n-placeholder="m_or_type_your_name_75f37e" style="min-width:190px;flex:1" />
+              <input type="file" id="sig-file" accept="image/png,image/jpeg" class="input file-input" />
+              <button class="btn primary" id="sig-use"><span data-i18n="m_use_signature_4eb906">Use signature</span></button>
+              <img id="sig-preview" class="sig-preview" alt="Signature preview" hidden />
+            </div>
+          </div>
+
+          <div class="controls action-bar">
+            <span id="redact-summary" class="file-info inline-count"></span>
+            <button class="btn primary cta-end" id="btn-redact-export" disabled><span data-i18n="m_redact_download_e7cb36">Redact &amp; Download</span></button>
+          </div>
+          <div class="status" id="status-redact"></div>
+        </section>
+
+        <!-- TAB 5b: EDIT TEXT & WHITEOUT -->
+        <section class="panel panel-wide" id="panel-edittext" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_edit_text_whiteout_94fb56">Edit Text &amp; Whiteout</span></h2>
+            <p class="sub"><span data-i18n="m_click_anywhere_to_add_a3510e">Click anywhere to add text, or use Whiteout to hide existing text under a box. Whiteout only covers text: the text stays searchable. To remove text permanently, use Redact &amp; Sign.</span></p>
+          </div>
+          <label class="dropzone" id="drop-edittext" tabindex="0">
+            <input type="file" id="input-edittext" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_here_1b7490">Drop a PDF here</span></strong>
+            <span><span data-i18n="m_click_to_place_text_4436b0">Click to place text, drag text to move it, or use Whiteout to cover it</span></span>
+          </label>
+          <div class="file-info" id="info-edittext"></div>
+
+          <div id="edittext-viewer" hidden>
+            <div class="controls canvas-toolbar">
+              <button class="btn btn-sm" id="mode-edit-text"><span data-i18n="m_add_text_click_page_d5589f">Add Text (click page)</span></button>
+              <button class="btn btn-sm" id="mode-edit-whiteout"><span data-i18n="m_whiteout_drag_box_7f9d37">Whiteout (drag box)</span></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button class="btn btn-sm" id="edittext-prev"><span data-i18n="m_prev_e96fea">Prev</span></button>
+              <span id="edittext-page-label" class="file-info inline-count"></span>
+              <button class="btn btn-sm" id="edittext-next"><span data-i18n="m_next_bc9819">Next</span></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button class="btn btn-sm" id="edittext-delete"><span data-i18n="m_delete_selected_8516a7">Delete selected</span></button>
+              <button class="btn btn-sm" id="edittext-clear-page"><span data-i18n="m_clear_page_e5455e">Clear page</span></button>
+              <button class="btn btn-sm" id="edittext-undo"><span data-i18n="m_undo_39fc72">Undo</span></button>
+            </div>
+            <div class="controls">
+              <input type="text" id="edittext-value" class="input" placeholder="Type text to place or edit selected…" data-i18n-placeholder="m_type_text_to_place_22c711" style="min-width:220px;flex:1" />
+              <select id="edittext-font" class="input">
+                <option value="helvetica" data-i18n="m_helvetica_82c4f4">Helvetica</option>
+                <option value="helvetica-bold" data-i18n="m_helvetica_bold_7b6c0d">Helvetica Bold</option>
+                <option value="times" data-i18n="m_times_roman_5ada87">Times Roman</option>
+                <option value="courier" data-i18n="m_courier_be0b0b">Courier</option>
+              </select>
+              <input type="number" id="edittext-size" class="input" value="14" min="6" max="144" style="width:76px" title="Font size (pt)" data-i18n-title="m_font_size_pt_7553c6" />
+              <input type="color" id="edittext-color" class="input color-swatch" value="#0f172a" title="Text color" data-i18n-title="m_text_color_1c7a30" />
+              <label class="chk"><input type="checkbox" id="edittext-bg" checked /> <span data-i18n="m_whiteout_behind_text_eac7a5">Whiteout behind text</span></label>
+            </div>
+            <div class="redact-stage" id="edittext-stage">
+              <div class="redact-page">
+                <canvas id="edittext-canvas"></canvas>
+                <div id="edittext-overlay" class="redact-overlay" data-mode="text"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls action-bar">
+            <span id="edittext-summary" class="file-info inline-count"></span>
+            <button class="btn primary cta-end" id="btn-edittext-export" disabled><span data-i18n="m_save_edited_pdf_872d82">Save Edited PDF</span></button>
+          </div>
+          <div class="status" id="status-edittext"></div>
+        </section>
+
+        <!-- TAB 6: EXIF STRIP & FORMAT CONVERT -->
+        <section class="panel" id="panel-exif" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_strip_exif_gps_metadata_a998a5">Strip EXIF/GPS Metadata &amp; Convert Format</span></h2>
+            <p class="sub"><span data-i18n="m_re_encodes_your_image_2e378b">Re-encodes your image through local Canvas to remove GPS coordinates, camera model, and timestamps.</span></p>
+          </div>
+          <label class="dropzone" id="drop-exif" tabindex="0">
+            <input type="file" id="input-exif" accept="image/*" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_an_image_here_ac1b55">Drop an image here</span></strong>
+            <span><span data-i18n="m_convert_between_png_jpg_675bdc">Convert between PNG, JPG, and WebP with zero metadata</span></span>
+          </label>
+          <div class="file-info" id="info-exif"></div>
+          <div class="controls action-bar">
+            <select id="exif-fmt" class="input">
+              <option value="image/png" data-i18n="m_png_png_fdcce2">PNG (.png)</option>
+              <option value="image/jpeg" data-i18n="m_jpeg_jpg_76c345">JPEG (.jpg)</option>
+              <option value="image/webp" data-i18n="m_webp_webp_12cdb1">WebP (.webp)</option>
+            </select>
+            <button class="btn primary cta-end" id="btn-exif" disabled><span data-i18n="m_strip_exif_download_7aa3ad">Strip EXIF &amp; Download</span></button>
+          </div>
+          <div class="status" id="status-exif"></div>
+        </section>
+
+        <!-- TAB: PDF EXACT-KB COMPRESS -->
+        <section class="panel" id="panel-pdfcompress" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_exact_target_kb_preset_9c3809">Exact Target-KB &amp; Preset PDF Compressor</span></h2>
+            <p class="sub"><span data-i18n="m_shrink_scanned_resumes_bank_6177ee">Shrink scanned resumes, bank statements, or forms under exact portal KB limits (e.g. 200 KB) 100% offline.</span></p>
+            <p class="sub callout warn"><span data-i18n="m_pdf_compress_rasterize_note">Every page is converted to an image. The result is smaller but text is no longer selectable or searchable, and links and form fields are lost. Keep the original if you need them.</span></p>
+          </div>
+          <label class="dropzone" id="drop-pdfcompress" tabindex="0">
+            <input type="file" id="input-pdfcompress" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_file_cebc8e">Drop a PDF file here</span></strong>
+            <span><span data-i18n="m_adaptive_dpi_binary_search_535aa7">Adaptive DPI + binary-search compression · Zero uploads</span></span>
+          </label>
+          <div class="file-info" id="info-pdfcompress"></div>
+          <div class="controls action-bar">
+            <select id="pdfcompress-mode" class="input">
+              <option value="exact" data-i18n="m_exact_target_kb_4a44d0">Exact Target KB</option>
+              <option value="screen" data-i18n="m_screen_preset_100_dpi_504bc6">Screen Preset (100 DPI)</option>
+              <option value="ebook" data-i18n="m_ebook_preset_150_dpi_b0d98f">Ebook Preset (150 DPI)</option>
+              <option value="print" data-i18n="m_print_preset_220_dpi_579f06">Print Preset (220 DPI)</option>
+            </select>
+            <label class="inline-field" id="pdfcompress-kb-wrap">
+              <span><span data-i18n="m_target_max_kb_891489">Target Max (KB):</span></span>
+              <input type="number" id="pdfcompress-kb" class="input" value="200" min="30" max="20000" style="width:92px" />
+            </label>
+            <button class="btn primary cta-end" id="btn-pdfcompress" disabled><span data-i18n="m_compress_download_pdf_5ef785">Compress &amp; Download PDF</span></button>
+            <button class="btn" id="btn-pdfcompress-cancel" type="button" hidden><span data-i18n="m_cancel_compression_3c1f20">Cancel</span></button>
+          </div>
+          <div class="status" id="status-pdfcompress"></div>
+        </section>
+
+        <!-- TAB: WATERMARK & PAGE NUMBERS -->
+        <section class="panel" id="panel-watermark" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_kyc_watermarks_page_bates_7367da">KYC Watermarks &amp; Page / Bates Numbers</span></h2>
+            <p class="sub"><span data-i18n="m_stamp_diagonal_purpose_watermarks_da0a75">Stamp diagonal purpose watermarks (e.g. "FOR KYC ONLY") and page or Bates numbers locally.</span></p>
+          </div>
+          <label class="dropzone" id="drop-watermark" tabindex="0">
+            <input type="file" id="input-watermark" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_pdf_file_cebc8e">Drop a PDF file here</span></strong>
+            <span><span data-i18n="m_vector_stamp_applied_to_1b159c">Vector stamp applied to every page offline</span></span>
+          </label>
+          <div class="file-info" id="info-watermark"></div>
+          <div class="field-rows">
+            <div class="controls">
+              <input type="text" id="wm-text" class="input" placeholder="Watermark text (e.g. FOR KYC VERIFICATION ONLY)" data-i18n-placeholder="m_watermark_text_e_g_8770f8" value="FOR KYC VERIFICATION ONLY" style="flex:1;min-width:240px" />
+              <label class="inline-field"><span><span data-i18n="m_opacity_13e631">Opacity %:</span></span><input type="number" id="wm-opacity" class="input" value="22" min="5" max="100" style="width:72px" /></label>
+              <label class="inline-field"><span><span data-i18n="m_size_862515">Size:</span></span><input type="number" id="wm-size" class="input" value="36" min="10" max="120" style="width:72px" /></label>
+              <label class="inline-field"><span><span data-i18n="m_angle_198a50">Angle:</span></span><input type="number" id="wm-angle" class="input" value="45" min="-90" max="90" style="width:72px" /></label>
+              <input type="color" id="wm-color" class="input color-swatch" value="#dc2626" />
+            </div>
+            <div class="controls">
+              <label class="chk"><input type="checkbox" id="wm-add-nums" /> <span data-i18n="m_add_page_bates_numbers_85d88a">Add Page / Bates Numbers</span></label>
+              <select id="wm-num-pos" class="input">
+                <option value="bottom-center" data-i18n="m_bottom_center_5f2793">Bottom Center</option>
+                <option value="bottom-right" data-i18n="m_bottom_right_45c0e2">Bottom Right</option>
+                <option value="top-right" data-i18n="m_top_right_d0fa5c">Top Right</option>
+              </select>
+              <input type="text" id="wm-bates" class="input" placeholder="Bates prefix (optional, e.g. DOC-)" data-i18n-placeholder="m_bates_prefix_optional_e_52f438" style="min-width:250px;flex:1" />
+              <input type="number" id="wm-start" class="input" value="1" min="1" style="width:76px" title="Start number" data-i18n-title="m_start_number_d2235a" />
+            </div>
+          </div>
+          <div class="controls action-bar">
+            <button class="btn" id="btn-wm-save-preset" type="button"><span data-i18n="m_save_preset_008df1">Save Preset</span></button>
+            <button class="btn primary cta-end" id="btn-watermark" disabled><span data-i18n="m_apply_download_pdf_7015fb">Apply &amp; Download PDF</span></button>
+          </div>
+          <div class="status" id="status-watermark"></div>
+        </section>
+
+        <!-- TAB: FILL ACROFORMS -->
+        <section class="panel" id="panel-forms" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_fill_flatten_pdf_forms_7b547e">Fill &amp; Flatten PDF Forms</span></h2>
+            <p class="sub"><span data-i18n="m_detect_interactive_acroform_fields_6963de">Detect interactive AcroForm fields, fill them offline, and optionally flatten them into permanent text.</span></p>
+          </div>
+          <label class="dropzone" id="drop-forms" tabindex="0">
+            <input type="file" id="input-forms" accept="application/pdf" hidden />
+            <span class="dz-icon" aria-hidden="true"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <strong><span data-i18n="m_drop_a_fillable_pdf_d8082a">Drop a fillable PDF form here</span></strong>
+            <span><span data-i18n="m_supports_text_fields_checkboxes_13b3e4">Supports text fields, checkboxes, dropdowns, and radio buttons</span></span>
+          </label>
+          <div class="file-info" id="info-forms"></div>
+          <div id="forms-fields" class="forms-fields"></div>
+          <div class="controls action-bar">
+            <label class="chk"><input type="checkbox" id="forms-flatten" /> <span data-i18n="m_flatten_form_make_non_bcb82d">Flatten form (make non-editable)</span></label>
+            <button class="btn primary cta-end" id="btn-forms-save" disabled><span data-i18n="m_save_filled_pdf_d89fcc">Save Filled PDF</span></button>
+          </div>
+          <div class="status" id="status-forms"></div>
+        </section>
+
+        <!-- TAB: COMPARE PDFS -->
+        <section class="panel panel-wide" id="panel-compare" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_visual_pdf_comparison_diff_2541d7">Visual PDF Comparison (Diff)</span></h2>
+            <p class="sub"><span data-i18n="m_compare_two_pdf_versions_40d723">Compare two PDF versions side-by-side offline. Green = added in B, Red = removed from A.</span></p>
+          </div>
+          <div class="compare-picker-grid">
+            <label class="dropzone dropzone-compact" tabindex="0">
+              <input type="file" id="input-compare-a" accept="application/pdf" hidden />
+              <span class="dz-icon" aria-hidden="true"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+              <strong><span data-i18n="m_choose_pdf_a_1a5a35">Choose PDF A</span></strong>
+              <span id="info-compare-a" class="file-info picker-file"></span>
+            </label>
+            <label class="dropzone dropzone-compact" tabindex="0">
+              <input type="file" id="input-compare-b" accept="application/pdf" hidden />
+              <span class="dz-icon" aria-hidden="true"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+              <strong><span data-i18n="m_choose_pdf_b_583a21">Choose PDF B</span></strong>
+              <span id="info-compare-b" class="file-info picker-file"></span>
+            </label>
+          </div>
+          <div class="controls action-bar">
+            <button class="btn primary cta-end" id="btn-compare-run" disabled><span data-i18n="m_compare_pdfs_1601fb">Compare PDFs</span></button>
+          </div>
+          <div id="compare-viewer" hidden>
+            <div class="controls canvas-toolbar">
+              <button class="btn btn-sm" id="compare-prev"><span data-i18n="m_prev_e96fea">Prev</span></button>
+              <span id="compare-page-label" class="file-info inline-count"></span>
+              <button class="btn btn-sm" id="compare-next"><span data-i18n="m_next_bc9819">Next</span></button>
+            </div>
+            <div class="compare-grid">
+              <div><h4><span data-i18n="m_pdf_a_4e8ed4">PDF A</span></h4><canvas id="compare-canvas-a"></canvas></div>
+              <div><h4><span data-i18n="m_pdf_b_28e0ff">PDF B</span></h4><canvas id="compare-canvas-b"></canvas></div>
+              <div><h4><span data-i18n="m_visual_diff_214db7">Visual Diff</span></h4><canvas id="compare-canvas-diff"></canvas></div>
+            </div>
+          </div>
+          <div class="status" id="status-compare"></div>
+        </section>
+
+        <!-- TAB 7: PRIVACY & PRO -->
+        <section class="panel" id="panel-settings" role="tabpanel">
+          <div class="panel-head">
+            <h2><span data-i18n="m_privacy_first_architecture_polar_605613">Privacy-First Architecture &amp; Polar.sh Pro</span></h2>
+          </div>
+          <div class="callout ok">
+            <strong><span data-i18n="m_zero_network_mode_active_891321">Zero Network Mode Active:</span></strong> <span data-i18n="m_all_pdf_and_image_d632b5">All PDF and image operations run strictly inside Chrome memory. Nothing is ever uploaded.</span>
+          </div>
+          <div class="card-box">
+            <h3><span data-i18n="m_language_89b86a">Language</span></h3>
+            <p class="sub"><span data-i18n="m_choose_your_preferred_interface_61bbd9">Choose your preferred interface language (15 languages supported, saved locally).</span></p>
+            <div class="controls">
+              <select id="settings-lang-select" class="input" aria-label="Interface Language" data-i18n-aria-label="m_interface_language_e660e6"></select>
+            </div>
+          </div>
+          <div class="card-box">
+            <h3><span data-i18n="m_vaultpdf_lifetime_pro_5_586a34">VaultPDF Lifetime Pro ($5 One-Time via Polar.sh)</span></h3>
+            <p class="sub"><span data-i18n="m_free_forever_merge_split_0bdb6c">Free Forever: Merge, Split, Organize, Edit Text, Images → PDF, Image KB Compress, PDF → Images, and EXIF Strip. Lifetime Pro unlocks Exact-KB PDF Compress, Permanent Redaction &amp; Smart PII, KYC Watermarks, AcroForm Filler, and Visual PDF Diff.</span></p>
+            <div id="pro-badge-status" class="callout warn"><span data-i18n="m_plan_free_tier_pro_1ee82d">Plan: Free Tier (Pro features locked)</span></div>
+            <div class="controls">
+              <input type="text" id="pro-key" class="input" placeholder="POLAR-XXXX-XXXX-XXXX" data-i18n-placeholder="m_polar_xxxx_xxxx_xxxx_949ca4" style="min-width:240px;flex:1" />
+              <button class="btn primary" id="btn-pro-check"><span data-i18n="m_activate_license_cc5fea">Activate License</span></button>
+              <button class="btn" id="btn-pro-clear" hidden><span data-i18n="m_deactivate_d65ded">Deactivate</span></button>
+              <a class="btn" id="btn-pro-buy" href="https://tablelifter.in/vaultpdf#pricing" target="_blank" rel="noopener noreferrer"><span data-i18n="m_get_lifetime_pro_5_b19158">Get Lifetime Pro ($5) →</span></a>
+            </div>
+            <div class="status" id="status-pro"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Local bundled libraries (100% offline) -->
   <script src="../../lib/pdf-lib.min.js"></script>
   <script src="../../lib/fflate.min.js"></script>
   <script type="module" src="studio.js"></script>

@@ -3,13 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node redact-test.mjs && node merge-split-test.mjs && node organize-test.mjs && node export-test.mjs",
-    "test:redact": "node redact-test.mjs"
+    "test": "node redact-test.mjs && node merge-split-test.mjs && node organize-test.mjs && node export-test.mjs && node edit-text-deep.mjs",
+    "test:redact": "node redact-test.mjs",
+    "test:edit-ui": "node edit-text-ui.mjs",
+    "test:security": "node pro-gate-security.mjs",
+    "fixtures": "node make-fixtures-edit.mjs"
   },
   "devDependencies": {
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "4.4.168",
     "@napi-rs/canvas": "*",
-    "fflate": "0.8.2"
+    "fflate": "0.8.2",
+    "@sparticuz/chromium": "131",
+    "puppeteer-core": "23",
+    "regenerator-runtime": "0.14.1"
   }
 }

@@ -1,9 +1,10 @@
 // VaultPDF Local AcroForm Inspector, Filler & Flattener (100% offline via pdf-lib)
 
 import { assertNotEncrypted } from "./pdfOps.js";
+import { t as tr } from "./i18n.js";
 
 export async function inspectPdfForm(pdfBytes, PDFLib) {
-  if (!PDFLib) throw new Error("pdf-lib is not loaded.");
+  if (!PDFLib) throw new Error(tr("m_pdf_lib_is_not_b928e7"));
   const u8 = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   assertNotEncrypted(u8);
   const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup } = PDFLib;
@@ -30,7 +31,7 @@ export async function inspectPdfForm(pdfBytes, PDFLib) {
 }
 
 export async function fillPdfForm(pdfBytes, PDFLib, values, { flatten = false } = {}) {
-  if (!PDFLib) throw new Error("pdf-lib is not loaded.");
+  if (!PDFLib) throw new Error(tr("m_pdf_lib_is_not_b928e7"));
   const u8 = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   assertNotEncrypted(u8);
   const { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, PDFRadioGroup } = PDFLib;

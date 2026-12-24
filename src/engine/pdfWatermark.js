@@ -1,6 +1,7 @@
 // VaultPDF Watermark & Page/Bates Numbering Engine (100% offline via pdf-lib)
 
 import { assertNotEncrypted } from "./pdfOps.js";
+import { t as tr } from "./i18n.js";
 
 function hexToRgb(hex, rgbFn) {
   const clean = String(hex || "#64748b").replace("#", "").trim();
@@ -21,7 +22,7 @@ export async function applyWatermarkAndNumbers(pdfBytes, PDFLib, {
   batesPrefix = "",
   startNumber = 1
 } = {}) {
-  if (!PDFLib) throw new Error("pdf-lib is not loaded. Reload the extension.");
+  if (!PDFLib) throw new Error(tr("m_pdf_lib_is_not_0a8c74"));
   const u8 = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   assertNotEncrypted(u8);
 

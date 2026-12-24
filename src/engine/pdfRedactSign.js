@@ -1,3 +1,5 @@
+import { t as tr } from "./i18n.js";
+import { stripPageAnnotations } from "./pdfOps.js";
 // VaultPDF Redaction & Signature Engine
 //
 // Permanent redaction, per blueprint section 5.1:
@@ -37,8 +39,8 @@ export async function redactAndSign({
   stamps = [],
   stripMetadata = true
 }) {
-  if (!PDFLib) throw new Error("pdf-lib is not loaded. Run ./setup-libs.sh and reload the extension.");
-  if (!pdfjsLib) throw new Error("PDF.js is not loaded.");
+  if (!PDFLib) throw new Error(tr("m_pdf_lib_is_not_cf07d3"));
+  if (!pdfjsLib) throw new Error(tr("m_pdf_js_is_not_32ead6"));
 
   const { PDFDocument, degrees } = PDFLib;
   const src = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
@@ -57,32 +59,37 @@ export async function redactAndSign({
       pdfJsDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
     } catch (err) {
       if (err?.name === "PasswordException") {
-        throw new Error("This PDF is password-protected. Unlock it first, then redact.");
+        throw new Error(tr("m_this_pdf_is_password_3af1e6"));
       }
       throw err;
     }
   }
 
-  const out = await PDFDocument.create();
-  const stampsByPage = groupBy(stamps, (s) => s.pageIndex);
+  let out;
+  try {
+    out = await PDFDocument.create();
+    const stampsByPage = groupBy(stamps, (s) => s.pageIndex);
 
-  for (let i = 0; i < pageCount; i++) {
-    if (redactSet.has(i)) {
-      const jpgBytes = await rasterizeWithRedactions(pdfJsDoc, i + 1, redactions[i]);
-      const img = await out.embedJpg(jpgBytes);
-      const pageW = img.width * PDF_POINTS_PER_INCH / REDACT_DPI;
-      const pageH = img.height * PDF_POINTS_PER_INCH / REDACT_DPI;
-      const page = out.addPage([pageW, pageH]);
-      page.drawImage(img, { x: 0, y: 0, width: pageW, height: pageH });
-      await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
-    } else {
-      const [copied] = await out.copyPages(src, [i]);
-      const page = out.addPage(copied);
-      await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
+    for (let i = 0; i < pageCount; i++) {
+      if (redactSet.has(i)) {
+        const jpgBytes = await rasterizeWithRedactions(pdfJsDoc, i + 1, redactions[i]);
+        const img = await out.embedJpg(jpgBytes);
+        const pageW = img.width * PDF_POINTS_PER_INCH / REDACT_DPI;
+        const pageH = img.height * PDF_POINTS_PER_INCH / REDACT_DPI;
+        const page = out.addPage([pageW, pageH]);
+        page.drawImage(img, { x: 0, y: 0, width: pageW, height: pageH });
+        await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
+      } else {
+        const [copied] = await out.copyPages(src, [i]);
+        // Carry no page annotations (comments, reviewer names) into the output
+        if (stripMetadata) stripPageAnnotations(copied, PDFLib);
+        const page = out.addPage(copied);
+        await drawStamps(out, page, stampsByPage.get(i) || [], degrees);
+      }
     }
+  } finally {
+    if (pdfJsDoc) pdfJsDoc.destroy();
   }
-
-  if (pdfJsDoc) pdfJsDoc.destroy();
 
   if (stripMetadata) {
     out.setTitle("");

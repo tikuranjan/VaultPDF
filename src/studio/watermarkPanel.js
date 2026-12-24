@@ -1,6 +1,7 @@
 // VaultPDF Studio — KYC Watermark & Page/Bates Numbering panel
 import { applyWatermarkAndNumbers } from "../engine/pdfWatermark.js";
 import { storageGet, storageSet } from "../engine/i18n.js";
+import { t as tr } from "../engine/i18n.js";
 
 const PRESET_KEY = "vaultpdf_wm_preset";
 
@@ -47,7 +48,7 @@ export function initWatermarkPanel({ setStatus, downloadBlob, formatBytes }) {
       angle: els.angle.value,
       bates: els.bates.value
     });
-    setStatus("status-watermark", "Watermark preset saved locally.");
+    setStatus("status-watermark", tr("m_watermark_preset_saved_locally_df1b0a"));
   });
 
   els.drop.addEventListener("dragover", (e) => { e.preventDefault(); els.drop.classList.add("dragover"); });
@@ -65,7 +66,7 @@ export function initWatermarkPanel({ setStatus, downloadBlob, formatBytes }) {
 
   function selectFile(f) {
     file = f;
-    els.info.textContent = `Selected: ${f.name} (${formatBytes(f.size)})`;
+    els.info.textContent = tr("m_selected_0_1_6242eb", [f.name, formatBytes(f.size)]);
     els.btn.disabled = false;
     setStatus("status-watermark", "");
   }
@@ -74,7 +75,7 @@ export function initWatermarkPanel({ setStatus, downloadBlob, formatBytes }) {
     if (!file) return;
     try {
       els.btn.disabled = true;
-      setStatus("status-watermark", "Applying watermark & page numbers locally…");
+      setStatus("status-watermark", tr("m_applying_watermark_page_numbers_d1ea46"));
       const bytes = new Uint8Array(await file.arrayBuffer());
       const blob = await applyWatermarkAndNumbers(bytes, window.PDFLib, {
         watermarkText: els.text.value,
@@ -89,7 +90,7 @@ export function initWatermarkPanel({ setStatus, downloadBlob, formatBytes }) {
       });
       const baseName = file.name.replace(/\.pdf$/i, "");
       downloadBlob(blob, `${baseName}-watermarked.pdf`);
-      setStatus("status-watermark", `Done! Saved watermarked PDF (${formatBytes(blob.size)}).`);
+      setStatus("status-watermark", tr("m_done_saved_watermarked_pdf_427ae3", [formatBytes(blob.size)]));
     } catch (err) {
       setStatus("status-watermark", err.message, true);
     } finally {
